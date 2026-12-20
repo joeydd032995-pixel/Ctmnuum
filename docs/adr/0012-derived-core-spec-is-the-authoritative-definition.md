@@ -1,6 +1,7 @@
 # ADR-0012: The derived core specification is the authoritative definition if the original is never found
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Accepted:** 2026-12-20, by the repository owner, who instructed acceptance directly in the review session ("I accept ADR-0012") after reading this ADR. Claude drafted it and did not accept it.
 - **Date:** 2026-12-20
 - **Related:** `SRC-001`; `FND-SPEC-001`, `FND-SPEC-002`; issue #2; ADR-0001..0011; `CONT-LOCAL-GOV-001`
 - **Requested by:** the repository owner, who searched and does not expect to obtain the original v1.2 machine-readable core artifact. Claude drafted this and did not accept it.
@@ -18,7 +19,7 @@ Today `docs/spec/` is described as a stopgap reconstruction. If the original wil
 "stopgap" is the wrong word: the project needs a stated answer to "what defines the core
 schema when the report and `docs/spec/` disagree or the report is silent?".
 
-## Decision (proposed)
+## Decision
 
 1. **`docs/spec/*.derived.*` plus its accepted ADRs is the authoritative definition of the core
    schema, event contract and Temporal definitions.** Where the v1.2 report states something
