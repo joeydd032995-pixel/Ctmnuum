@@ -21,10 +21,18 @@
       "hard": true,
       "status": "PASS",
       "evidence": [
-        {"path": "services/orchestrator/temporal/policies.py"},
-        {"path": "docs/implementation/temporal-policy.json"},
-        {"path": "tests/temporal/test_temporal_policy_v12.py"},
-        {"path": "docs/implementation/evidence/FND-TEMP-003.md"}
+        {
+          "path": "services/orchestrator/temporal/policies.py"
+        },
+        {
+          "path": "docs/implementation/temporal-policy.json"
+        },
+        {
+          "path": "tests/temporal/test_temporal_policy_v12.py"
+        },
+        {
+          "path": "docs/implementation/evidence/FND-TEMP-003.md"
+        }
       ]
     },
     {
@@ -33,10 +41,18 @@
       "hard": true,
       "status": "PASS",
       "evidence": [
-        {"path": "scripts/verify_temporal_policy.py"},
-        {"path": "docs/implementation/temporal-policy.json"},
-        {"path": "tests/temporal/test_temporal_policy_mutations.py"},
-        {"path": "docs/implementation/evidence/FND-TEMP-003.md"}
+        {
+          "path": "scripts/verify_temporal_policy.py"
+        },
+        {
+          "path": "docs/implementation/temporal-policy.json"
+        },
+        {
+          "path": "tests/temporal/test_temporal_policy_mutations.py"
+        },
+        {
+          "path": "docs/implementation/evidence/FND-TEMP-003.md"
+        }
       ]
     },
     {
@@ -45,10 +61,18 @@
       "hard": true,
       "status": "PASS",
       "evidence": [
-        {"path": "services/orchestrator/temporal/worker.py"},
-        {"path": "tests/temporal/test_temporal_policy_v12.py"},
-        {"path": "tests/temporal/test_temporal_policy_mutations.py"},
-        {"path": "docs/implementation/evidence/FND-TEMP-003.md"}
+        {
+          "path": "services/orchestrator/temporal/worker.py"
+        },
+        {
+          "path": "tests/temporal/test_temporal_policy_v12.py"
+        },
+        {
+          "path": "tests/temporal/test_temporal_policy_mutations.py"
+        },
+        {
+          "path": "docs/implementation/evidence/FND-TEMP-003.md"
+        }
       ]
     },
     {
@@ -57,16 +81,27 @@
       "hard": true,
       "status": "PASS",
       "evidence": [
-        {"path": "tests/temporal/test_temporal_policy_mutations.py"},
-        {"path": "docs/implementation/evidence/FND-TEMP-003.md"}
+        {
+          "path": "tests/temporal/test_temporal_policy_mutations.py"
+        },
+        {
+          "path": "docs/implementation/evidence/FND-TEMP-003.md"
+        }
       ]
     },
     {
       "id": "FND-TEMP3-G5",
       "description": "Every deviation from v1.2 is approved by an Accepted ADR: ADR-0011 accepts continuum.foundation as a Foundation extension. Until then SRC-002 stays open and FND-TEMP-001 stays reopened.",
       "hard": true,
-      "status": "PENDING",
-      "evidence": []
+      "status": "PASS",
+      "evidence": [
+        {
+          "path": "docs/adr/0011-foundation-task-queue-extension-and-v12-queue-reconciliation.md"
+        },
+        {
+          "path": "docs/implementation/evidence/FND-TEMP-003.md"
+        }
+      ]
     },
     {
       "id": "FND-TEMP3-G6",

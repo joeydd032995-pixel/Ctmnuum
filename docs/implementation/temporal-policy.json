@@ -77,9 +77,9 @@
   "extensions": [
     {
       "name": "continuum.foundation",
-      "classification": "awaiting_decision",
+      "classification": "approved_extension",
       "decision": "ADR-0011",
-      "reason": "Not named by v1.2. The Foundation workflow, its recorded replay history and every Temporal test run on it, so removing it would invalidate recorded histories. Kept, and not presented as v1.2 behaviour, until ADR-0011 is Accepted.",
+      "reason": "Not named by v1.2. The Foundation workflow, its recorded replay history and every Temporal test run on it, so removing it would invalidate recorded histories. Kept as a Foundation-phase extension approved by ADR-0011 (Accepted 2026-12-20); not presented as v1.2 behaviour.",
       "deployment": {"disposition": "covered"}
     },
     {

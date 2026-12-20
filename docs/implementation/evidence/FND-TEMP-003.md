@@ -20,7 +20,7 @@ Reopened: `FND-TEMP-001` → `blocked`, `FND-TEMP-G3` → `PENDING`, `SRC-002` a
 |---|---|---|
 | Queues | Six v1.2 queues encoded as `TaskQueueSpec` (`V12_QUEUES`); `continuum.gpu` present but `enabled=False` | `[V12]` §7.1 |
 | Invented queues | `standard`, `background`, `evaluation`, `mutation` removed. Measured first: referenced only by the tuple and one test; replay history references only `continuum.foundation` | removal |
-| `continuum.foundation` | Kept as the single extension, status `awaiting_decision` in the manifest; ADR-0011 is **Proposed**, not accepted | `[DECISION]` |
+| `continuum.foundation` | Kept as the single extension, `approved_extension` in the manifest; ADR-0011 **Accepted** 2026-12-20 by the owner | `[DECISION]` |
 | Priority | Levels 1–5, 1 highest; names are `[DERIVED]`. Temporal SDK `Priority.priority_key` is also smaller-is-higher, so no adapter | `[V12]` levels |
 | Fairness | Plan weights 2.0/1.5/1.0/0.5 encoded. Fairness key not implemented: base32 alphabet/case is unspecified | `[V12]` weights |
 | Worker | `WorkerDeployment` now carries `scaling` and `deferred_queues`; `unresolved_scaling_requirements()` reports the sandbox hard maximum as an open requirement | `[DERIVED]` |
@@ -68,5 +68,7 @@ pending hard gates fails; an unmutated copy passes.
 - Five Temporal server-dependent tests could not run in the review sandbox
   (`temporal.download` blocked). They are **not** claimed as passing; `FND-TEMP3-G6`
   requires them in CI.
-- ADR-0011 is Proposed. A human must accept it (`FND-TEMP3-G5`). Until then
-  `SRC-002` stays open and the package stays `in_progress`.
+- ADR-0011 was **Accepted** on 2026-12-20 by the repository owner's direct instruction
+  (`FND-TEMP3-G5` PASS). `FND-TEMP3-G6` is still PENDING: it needs the 5
+  server-dependent tests executed (CI) and fresh G3 evidence, so `SRC-002`/`SRC-003`
+  stay open and the package stays `in_progress`.

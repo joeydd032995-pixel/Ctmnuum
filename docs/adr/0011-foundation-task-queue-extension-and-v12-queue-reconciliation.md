@@ -1,9 +1,10 @@
 # ADR-0011: The `continuum.foundation` queue extension, and reconciliation of the Temporal queues to v1.2
 
-- **Status:** Proposed
+- **Status:** Accepted
+- **Accepted:** 2026-12-20, by the repository owner, who instructed acceptance directly in the review session ("Accept it and start WP-03") after reading this ADR. Claude drafted it and did not accept it.
 - **Date:** 2026-12-20
 - **Related:** `FND-TEMP-003`; source gaps `SRC-002` (F-06) and `SRC-003` (F-08); issues #13 and #14; `CONT-V12-TEMP-001`; `CONT-LOCAL-GOV-001`
-- **Closes:** nothing yet. `SRC-002` stays open until this ADR is Accepted.
+- **Closes:** nothing by itself. Acceptance satisfies `FND-TEMP3-G5`. `SRC-002` and `SRC-003` stay open until `FND-TEMP3-G6` (fresh G3 evidence including the server-dependent Temporal tests) passes.
 
 ## Context
 
@@ -52,9 +53,9 @@ not described as v1.2 behaviour. Its retirement — moving the Foundation workfl
 onto a v1.2 queue and regenerating its history — is a separate package, and is
 deliberately not bundled into this one.
 
-**Until this ADR is Accepted:** `SRC-002` remains open, `FND-TEMP-001` remains
-reopened, and `FND-TEMP-003` cannot complete (`FND-TEMP3-G5` stays PENDING). The
-verifier prints the pending decision on every run.
+**Effect of acceptance:** `continuum.foundation` is an approved extension, still
+not presented as v1.2 behaviour. `FND-TEMP3-G5` passes. `SRC-002` remains open
+until `FND-TEMP-001` re-passes `FND-TEMP-G3` with new evidence.
 
 ## Values v1.2 states no number for
 
@@ -73,5 +74,5 @@ These are not decided here and are not encoded:
   `scripts/verify_temporal_policy.py` whether or not anyone tagged it.
 - Declaring coverage is not proof that workers poll a queue. No per-queue worker
   pool exists and `infra/` is empty; that is `OPEN-WORKER-POOLS` in the manifest.
-- Rejecting this ADR means choosing another route for `continuum.foundation`; the
-  verifier fails on an unclassified queue either way.
+- Retiring `continuum.foundation` later needs a new ADR superseding this one and a
+  package that regenerates the recorded histories.

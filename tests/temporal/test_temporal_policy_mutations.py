@@ -141,10 +141,10 @@ MUTATIONS: list[tuple[str, str, str, str, str]] = [
         "v1.2 section 7.1 says",
     ),
     (
-        "promote the awaiting extension to approved while its ADR is Proposed",
-        MANIFEST,
-        '"classification": "awaiting_decision"',
-        '"classification": "approved_extension"',
+        "ADR-0011 reverted to Proposed while the manifest still approves the extension",
+        "docs/adr/0011-foundation-task-queue-extension-and-v12-queue-reconciliation.md",
+        "- **Status:** Accepted\n",
+        "- **Status:** Proposed\n",
         "is not Accepted",
     ),
     (

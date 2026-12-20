@@ -231,9 +231,9 @@ V12_QUEUES: tuple[TaskQueueSpec, ...] = (
 # Not named by v1.2. `continuum.foundation` predates the reconciliation: the
 # Foundation workflow, its replay history and every Temporal test run on it, so
 # it cannot be removed without breaking recorded histories. It is kept as an
-# extension that is *awaiting an explicit decision* (ADR-0011, status Proposed);
-# it is not presented as recovered v1.2 behaviour. Until ADR-0011 is Accepted,
-# source gap SRC-002 stays open and FND-TEMP-001 stays reopened.
+# extension approved by ADR-0011 (Accepted); it is not presented as recovered
+# v1.2 behaviour. Source gap SRC-002 stays open until FND-TEMP-001 re-passes
+# FND-TEMP-G3 with fresh evidence.
 FOUNDATION_EXTENSION_QUEUES: tuple[str, ...] = (FOUNDATION_TASK_QUEUE,)
 
 # Queues this deployment covers: every enabled v1.2 queue plus the extension.
