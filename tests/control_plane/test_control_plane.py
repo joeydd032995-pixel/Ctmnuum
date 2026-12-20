@@ -489,6 +489,49 @@ class RepositoryContractTests(unittest.TestCase):
         )
         self.assertTrue(any("requires hard gate PASS" in e for e in errors), errors)
 
+    def _accept_foundation(self, root: Path, *, complete_packages: bool) -> None:
+        """Accept the Foundation phase with a PASS gate; optionally finish its packages."""
+        for path in (root / "docs/implementation/work-packages").glob("*.json"):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if data["phase"] != "foundation":
+                continue
+            if complete_packages:
+                data.update(status="complete", blockers=[])
+                for gate in data["acceptance_gates"]:
+                    gate.update(status="PASS", evidence=[{"path": "README.md"}])
+            elif data["status"] in {"ready", "in_progress"}:
+                data["status"] = "planned"  # so no *other* rule can catch the mutation
+            path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        phases_path = root / "docs/implementation/phases.json"
+        phases = json.loads(phases_path.read_text(encoding="utf-8"))
+        foundation = phases["phases"][0]
+        foundation["status"] = "accepted"
+        foundation["acceptance_gates"][0].update(status="PASS", evidence=[{"path": "README.md"}])
+        phases_path.write_text(json.dumps(phases, indent=2), encoding="utf-8")
+
+    def test_phase_cannot_be_accepted_while_its_packages_are_incomplete(self) -> None:
+        """T-02: acceptance used to check only the phase's own gates."""
+        errors = self._mutated_errors(
+            lambda root: self._accept_foundation(root, complete_packages=False)
+        )
+        self.assertTrue(
+            any(
+                "phase foundation: accepted while work packages are not complete" in e
+                and "FND-DEPLOY-001 (planned)" in e
+                for e in errors
+            ),
+            errors,
+        )
+
+    def test_phase_with_every_package_complete_is_not_flagged_by_the_acceptance_rule(
+        self,
+    ) -> None:
+        """Control for the test above: the rule must not fire when nothing is unfinished."""
+        errors = self._mutated_errors(
+            lambda root: self._accept_foundation(root, complete_packages=True)
+        )
+        self.assertFalse(any("accepted while work packages are not complete" in e for e in errors))
+
 
 if __name__ == "__main__":
     unittest.main()

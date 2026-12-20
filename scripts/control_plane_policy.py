@@ -47,6 +47,24 @@ def policy_errors(state: ControlState) -> list[str]:
                 f"expected {expected_predecessor!r}, got {phase.get('predecessor')!r}"
             )
 
+    # T-02 (traceability audit 2026-12-20): phase acceptance used to check only the
+    # phase's own gates, so a phase could be `accepted` while its packages were
+    # `planned` or `blocked`. Acceptance now requires every package the phase owns to
+    # be `complete`. (Each `complete` package already needs its own hard gates PASS.)
+    for phase_id, phase in sorted(state.phases.items()):
+        if phase.get("status") != "accepted":
+            continue
+        unfinished = sorted(
+            f"{package_id} ({package.get('status')})"
+            for package_id, package in state.work_packages.items()
+            if package.get("phase") == phase_id and package.get("status") != "complete"
+        )
+        if unfinished:
+            errors.append(
+                f"phase {phase_id}: accepted while work packages are not complete: "
+                + ", ".join(unfinished)
+            )
+
     # A source gap that names a work package which does not exist blocks
     # nothing: the blocker loop below only visits registered packages, so the
     # reference is silently inert and `verify` still passes. Treat a dangling
