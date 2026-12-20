@@ -311,3 +311,12 @@ No schema, migration, cloud resource or Temporal namespace is created. The only
 behavioural change is retry attempt counts for two activity classes, bounded by
 unchanged `schedule_to_close` deadlines. Rollback is a Git revert plus setting
 `SRC-001` back to `open`.
+
+## Owner note (2026-12-20)
+
+The repository owner has searched everywhere and does not expect the original v1.2 artifact to
+be found. This does not change the gate states above. A second reconstruction
+(`docs/source/second-opinion-reconstruction/`) was uploaded; it is itself reconstructed from the
+PDF and fails to apply on PostgreSQL 18.6 as supplied (missing unique constraint on
+`evaluations`), so it is comparison material only. ADR-0012 (Accepted) records what is
+authoritative if the original never appears; it is not in effect until Accepted.
