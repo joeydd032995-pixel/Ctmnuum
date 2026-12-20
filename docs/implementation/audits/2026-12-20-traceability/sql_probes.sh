@@ -4,6 +4,7 @@
 # whether verify FAILS (caught) or still PASSES (the evidence cannot fail).
 set -u
 REPO=$1
+SETUP_FAILURES=0
 OUT=$(mktemp -d)
 mkdir -p "$OUT"
 export PGHOST=${PGHOST:-localhost} PGPORT=${PGPORT:-55432} PGUSER=postgres PGPASSWORD=postgres
@@ -20,14 +21,24 @@ old, new = sys.argv[3].split("\x1f")
 assert src.count(old) >= 1, f"needle not found: {old[:60]!r}"
 open(sys.argv[2], "w").write(src.replace(old, new))
 PY
-  createdb "$db"
-  if ! psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$OUT/$db.sql" >"$OUT/$db.apply.log" 2>&1; then
-    echo "APPLY-FAIL $name :: $(grep -m1 ERROR "$OUT/$db.apply.log")"; return
+  if ! createdb "$db"; then
+    echo "SETUP-FAIL $name :: createdb failed (is PostgreSQL reachable at $PGHOST:$PGPORT?)"
+    SETUP_FAILURES=$((SETUP_FAILURES + 1)); return
   fi
+  if ! psql -q -v ON_ERROR_STOP=1 -d "$db" -f "$OUT/$db.sql" >"$OUT/$db.apply.log" 2>&1; then
+    echo "SETUP-FAIL $name :: schema did not apply: $(grep -m1 -E 'ERROR|FATAL|could not' "$OUT/$db.apply.log")"
+    SETUP_FAILURES=$((SETUP_FAILURES + 1)); dropdb "$db" >/dev/null 2>&1; return
+  fi
+  # Only an ERROR raised by verify.sql itself counts as the verifier catching
+  # the mutation. A non-zero exit with no such line (connection lost, killed)
+  # is an infrastructure failure and must not be reported as a catch.
   if psql -v ON_ERROR_STOP=1 -d "$db" -f "$VERIFY" >"$OUT/$db.verify.log" 2>&1; then
     echo "MISSED     $name"
+  elif grep -qE 'verify\.sql:[0-9]+: ERROR:' "$OUT/$db.verify.log"; then
+    echo "CAUGHT     $name :: $(grep -m1 -E 'verify\.sql:[0-9]+: ERROR:' "$OUT/$db.verify.log" | cut -c1-140)"
   else
-    echo "CAUGHT     $name :: $(grep -m1 -E 'ERROR' "$OUT/$db.verify.log" | cut -c1-140)"
+    echo "SETUP-FAIL $name :: verify.sql exited non-zero without a verifier assertion"
+    SETUP_FAILURES=$((SETUP_FAILURES + 1))
   fi
   dropdb "$db" >/dev/null 2>&1
 }
@@ -80,3 +91,7 @@ ALTER TABLE continuum.workspaces ENABLE ROW LEVEL SECURITY;"
 probe "extra permissive policy on evidence: USING (true)" \
   "ALTER TABLE continuum.workspaces ENABLE ROW LEVEL SECURITY;${S}CREATE POLICY evidence_probe_leak ON continuum.evidence USING (true);
 ALTER TABLE continuum.workspaces ENABLE ROW LEVEL SECURITY;"
+if [ "$SETUP_FAILURES" -gt 0 ]; then
+  echo "$SETUP_FAILURES probe(s) could not run; results above are incomplete" >&2
+  exit 1
+fi

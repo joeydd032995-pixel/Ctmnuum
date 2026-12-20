@@ -152,8 +152,10 @@ exactly the one expected policy, with its expected `qual` and `with_check`.
 ### T-05 · medium · `CONT-V12-GOV-002` enforcement has no test
 
 The autonomy guards in `scripts/control_plane.py` (lines 304–318) exist and work:
-P12 enables autonomy in Foundation and is caught. But P11 deletes the
-"evolution-only" guard and all 17 control-plane tests still pass. No test fixture
+P12 enables autonomy in an otherwise-valid *accepted* Foundation and `verify`
+rejects it with the evolution-only diagnostic (an earlier version of P12 used an
+`in_progress` Foundation, which a different guard rejects; corrected after review).
+But P11 deletes the "evolution-only" guard and all 17 control-plane tests still pass. No test fixture
 ever sets `autonomous_capability_allowed: true`.
 
 The requirement's only trace is `FND-CTRL-001`, and none of its four gates mentions
@@ -247,7 +249,7 @@ covers breaks:
   - The heartbeat.
   - Workflow nondeterminism, both as an import and as a call inside a function.
   - `preview_only_required` and `rollback_supported`.
-- **Registry:** autonomy enabled outside Evolution.
+- **Registry:** autonomy enabled in an accepted non-Evolution phase (P12).
 - The structural verifier's existing rules, which the control-plane tests already
   exercise. Not re-probed here.
 
@@ -267,5 +269,6 @@ docker run -d --name cpg -e POSTGRES_PASSWORD=postgres -p 55432:5432 \
 PGPASSWORD=postgres bash docs/implementation/audits/2026-12-20-traceability/sql_probes.sh .
 ```
 
-`temporal_probes.py` excludes the 5 server-dependent tests, so each verdict
+`sql_probes.sh` counts a probe as `CAUGHT` only when `verify.sql` itself raises an
+ERROR, and exits non-zero if any probe could not run. `temporal_probes.py` excludes the 5 server-dependent tests, so each verdict
 reflects the assertions rather than network reachability.

@@ -159,9 +159,17 @@ def autonomy_guard_removed(root: Path) -> None:
 
 
 def autonomy_enabled_in_foundation(root: Path) -> None:
+    # Foundation is made an otherwise-valid *accepted* phase first, so the
+    # separate "requires accepted phase" check cannot be what rejects this.
+    # Only the evolution-only guard is then left standing between the mutation
+    # and a PASS (isolated by hand: guard intact -> exit 1, guard deleted -> PASS).
     rel = "docs/implementation/phases.json"
     d = load(root, rel)
-    d["phases"][0]["autonomous_capability_allowed"] = True
+    foundation = d["phases"][0]
+    foundation["status"] = "accepted"
+    foundation["acceptance_gates"][0]["status"] = "PASS"
+    foundation["acceptance_gates"][0]["evidence"] = [{"path": "pyproject.toml"}]
+    foundation["autonomous_capability_allowed"] = True
     save(root, rel, d)
 
 
@@ -170,7 +178,8 @@ def automerge_added_to_workflow(root: Path) -> None:
     p = root / ".github/workflows/implementation-control-plane.yml"
     p.write_text(
         p.read_text() + "\n  automerge:\n    runs-on: ubuntu-latest\n    permissions:\n"
-        "      contents: write\n      pull-requests: write\n    steps:\n"
+        "      contents: write\n      pull-requests: write\n    env:\n"
+        "      GH_TOKEN: ${{ github.token }}\n    steps:\n"
         "      - run: gh pr merge --auto --squash ${{ github.event.pull_request.number }}\n"
     )
 
@@ -199,7 +208,11 @@ PROBES: list[tuple[str, Callable[[Path], None], str]] = [
     ("P09 evidence doc no longer mentions a PASS gate", evidence_md_missing_gate, "verify"),
     ("P10 cited test file emptied of all tests", cited_test_deleted_assertions, "verify"),
     ("P11 GOV-002 evolution-only guard deleted from verifier", autonomy_guard_removed, "tests"),
-    ("P12 control: autonomy enabled in Foundation", autonomy_enabled_in_foundation, "verify"),
+    (
+        "P12 autonomy enabled in an accepted non-Evolution phase",
+        autonomy_enabled_in_foundation,
+        "verify",
+    ),
     ("P13 LOCAL-GOV-002: auto-merge job added to CI", automerge_added_to_workflow, "verify+tests"),
 ]
 
