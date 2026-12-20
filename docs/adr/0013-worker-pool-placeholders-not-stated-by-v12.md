@@ -84,12 +84,12 @@ The v1.2 report states some of these only for the interactive worker and the gat
 
 Provisional means provisional: none of this is a capacity claim. No gate changes status.
 
-## Follow-up amendment — Proposed, NOT accepted
+## Follow-up amendment — Accepted
 
 The repository owner supplied a second text, headed "Proposed amendment for acceptance"
-("Kubernetes Resource Pools and Temporal Worker Scaling Limits"). It has not been accepted; no one
-has said so. This section records what it says and what changes if it is accepted. Claude does not
-accept ADRs.
+("Kubernetes Resource Pools and Temporal Worker Scaling Limits"), and accepted it on 2026-12-20.
+This section records what it says and what it changes. Claude recorded the acceptance; it did not
+decide it.
 
 - **CPU and Memory are Kubernetes node pools, not Temporal queues.** A queue name is not a node
   pool; the same queue may run on either. This resolves the "not applied" point above: nothing is
@@ -101,5 +101,5 @@ accept ADRs.
 - **New evidence requirements (not met):** node pools defined independently of queue limits;
   scheduling and requests verified against them; scale-up/down and scale-to-zero tested; recovery
   and Schedule-to-Start latency recorded. `SRC-003` and `FND-DEPLOY-G2` stay open.
-- **Not implemented:** the chart sets no `nodeSelector`, tolerations or node-pool affinity, because
+- **Not implemented (deliberately):** the chart sets no `nodeSelector`, tolerations or node-pool affinity, because
   no node pool is defined anywhere in this repository. Adding scheduling would invent pool names.
