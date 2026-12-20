@@ -48,6 +48,14 @@
       "source": "Approved Implementation Control Plane design",
       "source_kind": "local-policy",
       "status": "active"
+    },
+    {
+      "id": "CONT-V12-TENANT-001",
+      "statement": "The production database MUST enforce tenant isolation with Row Level Security on every table carrying workspace_id, and the hard gate is zero cross-workspace access across at least 10,000 attempts.",
+      "level": "MUST",
+      "source": "Continuum v1.2 — Row Level Security (reproduced as [V12] in docs/spec/Continuum_v1.2_Core_Implementation_Artifact.derived.md section 5)",
+      "source_kind": "v1.2",
+      "status": "active"
     }
   ]
 }
