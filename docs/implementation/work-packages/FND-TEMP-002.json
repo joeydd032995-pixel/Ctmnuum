@@ -3,7 +3,7 @@
   "id": "FND-TEMP-002",
   "phase": "foundation",
   "title": "Continue-As-New threshold correction and non-tautological policy evidence",
-  "status": "complete",
+  "status": "blocked",
   "risk": "medium",
   "approval_required": false,
   "source_requirements": [
@@ -46,6 +46,8 @@
       ]
     }
   ],
-  "blockers": [],
+  "blockers": [
+    "SRC-002"
+  ],
   "rollback": "Revert the correction commit. The thresholds are read at import time and no persisted state encodes them, so there is no data or schema compatibility implication; reverting restores the previous unreachable threshold and is therefore not a safe resting state."
 }

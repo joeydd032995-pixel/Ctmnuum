@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "id": "FND-TENANT-001",
+  "phase": "foundation",
+  "title": "Complete tenant-isolation verification of the derived core schema (audit T-04)",
+  "status": "complete",
+  "risk": "medium",
+  "approval_required": false,
+  "source_requirements": [
+    "CONT-V12-TENANT-001",
+    "CONT-V12-GOV-003",
+    "CONT-LOCAL-GOV-001"
+  ],
+  "dependencies": [
+    "FND-SPEC-002"
+  ],
+  "acceptance_gates": [
+    {
+      "id": "FND-TENANT-G1",
+      "description": "A written tenant-table inventory (23 tables) is compared with the catalog, so a tenant table that is added, renamed or left unclassified fails verification.",
+      "hard": true,
+      "status": "PASS",
+      "evidence": [
+        {
+          "path": "tests/integration/tenant_isolation_inventory.sql"
+        },
+        {
+          "path": "tests/integration/tenant_isolation_structural.sql"
+        },
+        {
+          "path": "docs/implementation/evidence/FND-TENANT-001.md"
+        }
+      ]
+    },
+    {
+      "id": "FND-TENANT-G2",
+      "description": "pg_policies is inspected: exactly one policy per tenant table with the expected name, command, role, USING and WITH CHECK; no policy elsewhere; RLS enabled and forced; the context helper is pinned; no PUBLIC grants; no RLS-bypassing view.",
+      "hard": true,
+      "status": "PASS",
+      "evidence": [
+        {
+          "path": "tests/integration/tenant_isolation_structural.sql"
+        },
+        {
+          "path": "docs/implementation/evidence/FND-TENANT-001.md"
+        }
+      ]
+    },
+    {
+      "id": "FND-TENANT-G3",
+      "description": "As continuum_app, against two seeded tenants and every tenant table: cross-tenant SELECT, UPDATE, DELETE, INSERT and re-homing UPDATE are refused; missing, empty and invalid context fail closed; context does not survive COMMIT or ROLLBACK; the workspaces root is tested on its own.",
+      "hard": true,
+      "status": "PASS",
+      "evidence": [
+        {
+          "path": "tests/integration/tenant_isolation_behavioural.sql"
+        },
+        {
+          "path": "tests/integration/tenant_isolation_seed.sql"
+        },
+        {
+          "path": "docs/implementation/evidence/FND-TENANT-001.md"
+        }
+      ]
+    },
+    {
+      "id": "FND-TENANT-G4",
+      "description": "Twenty corruptions are applied one at a time to a fresh PostgreSQL 18 database and each phase gives the declared outcome; each corruption is rejected by at least one phase with the expected diagnostic. Disabling a check makes the harness fail.",
+      "hard": true,
+      "status": "PASS",
+      "evidence": [
+        {
+          "path": "scripts/verify_tenant_isolation.py"
+        },
+        {
+          "path": "docs/implementation/evidence/FND-TENANT-001.md"
+        }
+      ]
+    },
+    {
+      "id": "FND-TENANT-G5",
+      "description": "The verifier and its mutation harness run in CI against the pinned PostgreSQL 18 + pgvector image and the job log shows each phase's assertions executing.",
+      "hard": true,
+      "status": "PASS",
+      "evidence": [
+        {
+          "path": "docs/implementation/evidence/FND-TENANT-001.md"
+        }
+      ]
+    }
+  ],
+  "blockers": [],
+  "rollback": "Revert the FND-TENANT-001 commits. Only tests, a verifier script, one CI step and one requirement entry are added; the derived schema is unchanged, so nothing in a database depends on them. Reverting returns verification to the single-table assertion 23 that the audit found insufficient."
+}

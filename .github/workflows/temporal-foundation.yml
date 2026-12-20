@@ -42,5 +42,8 @@ jobs:
       - name: Install locked dependencies
         run: uv sync --locked --all-groups
 
+      - name: Verify Temporal policy against manifest and v1.2 section 7.1
+        run: uv run python -m scripts.verify_temporal_policy
+
       - name: Run Temporal Foundation contract tests
         run: uv run python -m unittest discover -s tests/temporal -p 'test_*.py' -v

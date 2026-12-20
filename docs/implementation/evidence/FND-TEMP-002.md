@@ -166,3 +166,9 @@ and no history-format implication.
 Repository rollback is a Git revert, but note that reverting restores the
 unreachable threshold and is therefore not a safe resting state; a revert
 should be paired with an alternative correction.
+
+## Status note — 2026-12-20
+
+Marked `blocked` solely because dependency `FND-TEMP-001` was reopened (see its
+evidence, "Reopened"). No gate of this package changed; the evidence above is
+unchanged. It returns to `complete` when `FND-TEMP-001` does.

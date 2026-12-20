@@ -10,6 +10,27 @@
         "FND-DB-DOMAIN"
       ],
       "tracking": "https://github.com/joeydd032995-pixel/Ctmnuum/issues/2"
+    },
+    {
+      "id": "SRC-002",
+      "description": "F-06. The in-tree Temporal task queues and priority scale diverged from v1.2 section 7.1 while FND-TEMP-G3 ('task queues ... are encoded and tested') read PASS: seven queues of which only two matched v1.2's six, and a 10-80 priority scale with 80 highest against v1.2's 1-5 with 1 highest. Found by the 2026-12-20 traceability audit (T-01) and issue #13. FND-TEMP-001's acceptance overstated what was proven, so FND-TEMP-G3 is reopened to PENDING and FND-TEMP-001 is blocked, along with FND-TEMP-002 which depends on it. Corrective package: FND-TEMP-003, which reconciles the queues to v1.2 and verifies them against docs/implementation/temporal-policy.json. REMAINS OPEN: the reconciliation keeps continuum.foundation, which v1.2 does not name, as an extension approved by ADR-0011 (Accepted 2026-12-20). Resolve only when FND-TEMP-003 is complete (FND-TEMP3-G6: server-dependent tests executed, fresh evidence); then re-pass FND-TEMP-G3 with new evidence rather than reusing the old.",
+      "status": "open",
+      "severity": "high",
+      "blocks": [
+        "FND-TEMP-001",
+        "FND-TEMP-002"
+      ],
+      "tracking": "https://github.com/joeydd032995-pixel/Ctmnuum/issues/13"
+    },
+    {
+      "id": "SRC-003",
+      "description": "F-08. The worker-deployment test asserted coverage of one queue, continuum.foundation, which v1.2 does not name, so nothing checked that a deployment covers the queues v1.2 requires or carries their scaling constraints (continuum.actions min 2 and no scale-to-zero; continuum.sandbox hard maximum). Issue #14 had not been re-measured; FND-TEMP-003 measured it. REMAINS OPEN because coverage is only declared: no per-queue worker pool runs and infra/helm, infra/kubernetes and infra/temporal are empty (manifest open item OPEN-WORKER-POOLS), and the sandbox hard-maximum number is unspecified by v1.2 (OPEN-SANDBOX-MAX). Resolve when FND-DEPLOY-001 shows rendered worker pools matching the manifest.",
+      "status": "open",
+      "severity": "high",
+      "blocks": [
+        "FND-TEMP-001"
+      ],
+      "tracking": "https://github.com/joeydd032995-pixel/Ctmnuum/issues/14"
     }
   ]
 }

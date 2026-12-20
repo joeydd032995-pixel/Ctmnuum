@@ -194,3 +194,28 @@ claim is now actually enforced.
 The correction is tracked as its own work package, `FND-TEMP-002`, with its own
 hard gates and evidence: `docs/implementation/work-packages/FND-TEMP-002.json`
 and `docs/implementation/evidence/FND-TEMP-002.md`.
+
+## Reopened — 2026-12-20
+
+**The acceptance recorded above no longer stands.** `FND-TEMP-001` was marked
+`complete` with `FND-TEMP-G3` `PASS`. The traceability audit
+(`docs/implementation/audits/2026-12-20-traceability/README.md`, findings F-06
+and F-08) showed that gate was passed against a queue and priority vocabulary the
+v1.2 report does not contain, and that deployment coverage was never measured
+against the queues v1.2 §7.1 defines. A green gate that tested the wrong thing is
+not evidence for the right thing.
+
+What changed in the registry (nothing deleted; the evidence above is kept as the
+historical record of what was actually run):
+
+- `FND-TEMP-001` status `complete` → `blocked`; `FND-TEMP-G3` `PASS` → `PENDING`.
+- Open source gaps `SRC-002` (F-06) and `SRC-003` (F-08) block it and appear in its
+  `blockers`.
+- `FND-TEMP-002` is `blocked` only because the verifier forbids a package from
+  being `complete` while its dependency is not. Its own gates are unchanged.
+- Corrective work is tracked in `FND-TEMP-003`; its evidence is
+  `docs/implementation/evidence/FND-TEMP-003.md`.
+
+The package returns to `complete` only when `FND-TEMP3-G5` (ADR-0011 accepted by a
+human) and `FND-TEMP3-G6` (G3 re-passed with fresh evidence, including the
+Temporal server tests that cannot run in the review sandbox) are `PASS`.

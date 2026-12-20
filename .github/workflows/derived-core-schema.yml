@@ -86,3 +86,11 @@ jobs:
       # needs two writers inserting into one workspace at the same time.
       - name: Verify the hash chain under concurrent writers
         run: bash scripts/verify_event_chain_concurrency.sh
+
+      # WP-03 / audit T-04. Inventory vs catalog, pg_policies inspection, and
+      # behavioural isolation as continuum_app across every tenant table, then
+      # 20 single corruptions that each phase must reject (or, where declared,
+      # accept) as expected. Uses scratch databases; the event store is
+      # append-only so its fixtures are never kept.
+      - name: Verify tenant isolation (structural, behavioural, mutations)
+        run: uv run python -m scripts.verify_tenant_isolation --mutations

@@ -64,11 +64,10 @@ class TemporalFoundationContractTests(unittest.TestCase):
             WORKER_VERSIONING,
         )
 
+        # Queue names, scaling and the priority scale are asserted against literal
+        # v1.2 values in test_temporal_policy_v12.py; here only that they exist.
         self.assertIn("continuum.interactive", TASK_QUEUES)
-        self.assertIn("continuum.background", TASK_QUEUES)
-        self.assertIn("continuum.evaluation", TASK_QUEUES)
-        self.assertIn("continuum.mutation", TASK_QUEUES)
-        self.assertGreater(PRIORITIES["interactive"], PRIORITIES["background"])
+        self.assertLess(PRIORITIES["action_completion"], PRIORITIES["bulk"])
         self.assertIn("model_call", ACTIVITY_POLICIES)
         self.assertGreaterEqual(ACTIVITY_POLICIES["model_call"].maximum_attempts, 1)
         self.assertIsNotNone(ACTIVITY_POLICIES["long_running"].heartbeat_timeout_seconds)

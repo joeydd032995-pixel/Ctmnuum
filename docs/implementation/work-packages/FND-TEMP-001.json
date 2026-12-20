@@ -3,7 +3,7 @@
   "id": "FND-TEMP-001",
   "phase": "foundation",
   "title": "Temporal Foundation contracts and replay safety",
-  "status": "complete",
+  "status": "blocked",
   "risk": "medium",
   "approval_required": false,
   "source_requirements": [
@@ -41,7 +41,7 @@
       "id": "FND-TEMP-G3",
       "description": "Task queues, retry classes, timeouts, heartbeats, cancellation, and Continue-As-New policies are encoded and tested.",
       "hard": true,
-      "status": "PASS",
+      "status": "PENDING",
       "evidence": [
         {"path": "services/orchestrator/temporal/policies.py"},
         {"path": "tests/temporal/test_temporal_failure_semantics.py"},
@@ -61,6 +61,9 @@
       ]
     }
   ],
-  "blockers": [],
+  "blockers": [
+    "SRC-002",
+    "SRC-003"
+  ],
   "rollback": "Revert the Temporal Foundation commits and redeploy the previous compatible worker build; no higher-level reasoning package may depend on the new contracts until these gates pass."
 }

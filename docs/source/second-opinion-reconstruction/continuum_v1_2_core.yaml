@@ -1,0 +1,405 @@
+artifact_id: continuum-v1.2-core-implementation
+artifact_version: 1.0.0
+source_specification: Continuum v1.2 Implementation Specification and Phase-Gated Execution Plan.pdf
+source_scope:
+  database_baseline: PostgreSQL 18
+  named_table_count: 25
+  named_tables:
+  - users
+  - workspaces
+  - workspace_members
+  - runs
+  - artifacts
+  - agents
+  - agent_versions
+  - models
+  - model_metrics
+  - evidence
+  - claims
+  - claim_evidence
+  - memories
+  - memory_embeddings
+  - memory_edges
+  - failures
+  - tools
+  - tool_versions
+  - tool_executions
+  - evaluations
+  - evaluation_results
+  - mutations
+  - mutation_evaluations
+  - events
+  - cost_events
+  explicit_source_ddl: The PDF provides detailed CREATE TABLE DDL for memory_embeddings and a field contract
+    for events. It names all 25 tables but does not provide complete DDL for the other 23 tables.
+  implementation_status: This artifact supplies proposed DDL for all 25 named tables. Except for the source-defined
+    memory_embeddings contract and source-defined event field list, column layouts, constraints, and indexes
+    are implementation proposals derived from the described architecture. They must be reviewed before
+    production migration.
+ownership_boundaries:
+  cognitive_system_state: Neon PostgreSQL
+  semantic_retrieval: pgvector + PostgreSQL full-text search
+  large_artifacts: Amazon S3
+  executable_evolution: Git
+  durable_execution_state: Temporal Cloud
+  disposable_compute: Amazon EKS
+  ephemeral_acceleration: Redis/Valkey
+  telemetry: OpenTelemetry
+  high_risk_execution: Dedicated Firecracker-class sandbox hosts
+  external_side_effects: Action Broker
+  economic_decisions: Resource/Economic Router + cost ledger
+database:
+  schema: continuum
+  ddl_file: core_schema.sql
+  extensions:
+  - vector
+  security:
+    rls_required: true
+    runtime_role_bypassrls: false
+    workspace_context: SET LOCAL app.workspace_id = '<workspace UUID>' inside every transaction
+    user_context: SET LOCAL app.user_id = '<user UUID>' for user self-scope
+    separate_roles:
+    - application_runtime
+    - migration
+    - maintenance
+    append_only_tables:
+    - events
+    large_payload_rule: Content exceeding 256 KiB belongs in S3; PostgreSQL stores artifact UUID and SHA-256.
+  embedding_profile:
+    name: memory_embedding_v1
+    provider: openai
+    model: text-embedding-3-small
+    dimensions: 512
+    distance: cosine
+    index:
+      type: hnsw
+      m: 16
+      ef_construction: 64
+    query:
+      ef_search: 80
+      iterative_scan: strict_order
+  retrieval_candidate_limits:
+    vector: 80
+    lexical_fts: 80
+    graph: 40
+    failure: 20
+  retrieval_score:
+    formula: clamp(0.30*Ssemantic + 0.20*Slexical + 0.15*Sgraph + 0.10*Srecency + 0.10*Ssalience + 0.10*Sutility
+      + 0.05*Ssource - 0.15*Pcontradiction - 0.20*Pstaleness, 0, 1)
+    graph_hop_decay: 0.65
+    graph_max_path_length: 2
+    freshness_half_lives_days:
+      highly_dynamic: 7
+      dynamic: 30
+      slow_changing: 180
+      stable: 3650
+    near_duplicate_cosine_threshold: 0.96
+    context_budget_percent:
+      verified_facts_and_supporting_evidence: 45
+      counterevidence_and_contradictions: 15
+      semantic_and_episodic_memory: 15
+      procedural_memory: 10
+      relevant_failures: 10
+      unresolved_questions_and_capability_notes: 5
+    acceptance:
+      recall_at_20_min: 0.85
+      ndcg_at_20_min: 0.8
+      p95_query_ms_max: 300
+      benchmark_embeddings_min: 1000000
+      tenant_leaks_max: 0
+event_contract:
+  append_only: true
+  required_fields:
+  - event_id
+  - workspace_id
+  - run_id
+  - event_type
+  - schema_version
+  - aggregate_type
+  - aggregate_id
+  - causation_event_id
+  - correlation_id
+  - actor_type
+  - actor_id
+  - trace_id
+  - payload
+  - previous_hash
+  - event_hash
+  - occurred_at
+  - ingested_at
+  hash_chain:
+    algorithm: SHA-256
+    fields:
+    - previous_hash
+    - event_hash
+    writer_computes_hash: true
+    verification_required: true
+  note: Hash canonicalization and exact digest preimage are application-level contracts that must be fixed
+    in the event writer implementation before production.
+temporal:
+  namespaces:
+    local:
+      name: continuum-dev
+      retention: 3 days
+      ha: false
+    staging:
+      name: continuum-staging
+      retention: 7 days
+      ha: provider default
+    production:
+      name: continuum-prod
+      retention: 30 days
+      ha: true
+  task_queues:
+    continuum.control:
+      responsibility: workflow coordination
+      minimum_workers: 2
+      scaling: HPA/Worker Controller
+    continuum.interactive:
+      responsibility: agent/model/context work
+      minimum_workers: 2
+      scaling: KEDA + Worker Controller
+    continuum.batch:
+      responsibility: evaluations, embeddings, memory, Watchers
+      minimum_workers: 0
+      scaling: KEDA scale-to-zero
+    continuum.actions:
+      responsibility: external side effects
+      minimum_workers: 2
+      scaling: HPA; no scale-to-zero
+    continuum.sandbox:
+      responsibility: isolated computation
+      minimum_workers: 0
+      scaling: KEDA with hard maximum
+    continuum.gpu:
+      responsibility: optional GPU work
+      minimum_workers: 0
+      scaling: disabled until configured
+  priority:
+    '1': action completion / approval / critical recovery
+    '2': interactive
+    '3': standard
+    '4': evaluation / memory / watcher
+    '5': bulk / mutation / non-urgent ingestion
+  fairness:
+    key: w:<base32(sha256(workspace_id))[0:26]>
+    weights:
+      internal_enterprise: 2.0
+      team_builder: 1.5
+      pro_personal: 1.0
+      free: 0.5
+  continue_as_new:
+    ReasoningWorkflow:
+      history_events_gt: 8000
+      recurring_execution_hours_gt: 24
+    EvaluationWorkflow:
+      history_events_gt: 8000
+    ActionWorkflow:
+      condition: normally completes directly
+    IngestionWorkflow:
+      document_epoch: 5000
+    ToolPromotionWorkflow:
+      condition: each promotion epoch
+    MutationWorkflow:
+      condition: each experiment epoch
+  retry_policies:
+    MODEL_RETRY:
+      initial_seconds: 2
+      backoff_coefficient: 2.0
+      maximum_seconds: 20
+      maximum_attempts: 3
+      non_retryable:
+      - InvalidInputError
+      - ProviderBadRequestError
+      - PolicyDeniedError
+      - BudgetExceededError
+    IO_RETRY:
+      initial_seconds: 1
+      backoff_coefficient: 2.0
+      maximum_seconds: 30
+      maximum_attempts: 5
+      non_retryable: []
+    SIDE_EFFECT_RETRY:
+      initial_seconds: 2
+      backoff_coefficient: 2.0
+      maximum_seconds: 30
+      maximum_attempts: 3
+      non_retryable:
+      - PolicyDeniedError
+      - HumanApprovalRejected
+      - NonIdempotentActionError
+      - InvalidInputError
+    SANDBOX_RETRY:
+      initial_seconds: 5
+      backoff_coefficient: 2.0
+      maximum_seconds: 30
+      maximum_attempts: 2
+      non_retryable: []
+  activity_context:
+    contract_version: '1'
+    required:
+    - workspace_id
+    fields:
+      run_id: UUID|null
+      trace_id: 32 lowercase hex characters|null
+      idempotency_key: string|null
+      deadline_at: datetime|null
+  activity_rules:
+    one_versioned_object_input: true
+    long_running_activities_heartbeat: true
+    heartbeat_details_may_include:
+    - progress
+    - cursors
+    heartbeat_details_must_not_include:
+    - credentials
+    - large data bodies
+    external_io_in_activities: true
+    workflow_code_deterministic: true
+    model_and_provider_http_retries: zero or deliberately minimal; Temporal owns bounded outer retry policy
+  worker_versioning_rollout_percent:
+  - 5
+  - 25
+  - 50
+  - 100
+  worker_versioning_rollback: rollback at every stage
+  error_taxonomy:
+    InvalidInputError: non-retryable; terminal/config/user correction
+    PolicyDeniedError: non-retryable; emit denial event
+    BudgetExceededError: non-retryable; stop expansion and synthesize best available
+    ProviderBadRequestError: non-retryable; configuration alert
+    ProviderRateLimitError: bounded retry
+    ProviderUnavailableError: bounded retry then provider failover
+    DatabaseConflictError: retry idempotent transaction
+    ArtifactIntegrityError: retry once, then quarantine
+    ToolExecutionError: conditional on manifest policy
+    NonIdempotentActionError: non-retryable; block side effect
+    HumanApprovalRejected: non-retryable; complete workflow rejected
+    SandboxPolicyError: non-retryable; security event and quarantine
+    StaleVersionError: non-retryable; compatible-worker routing
+    CancellationRequested: cooperative cancellation
+dependency_baseline:
+  database:
+    postgresql_major: 18
+    extension: pgvector
+  terraform:
+    terraform: 1.14.0
+    aws_provider: 6.60.0
+    kubernetes_provider: 2.38.0
+    helm_provider: 3.2.0
+    temporalcloud_provider: 1.5.0
+    neon_provider: kislerdm/neon 0.15.0
+  runtime_dependencies_named_in_spec_or_directly_required_by_contract:
+  - Temporal Python SDK
+  - OpenAI Python client
+  - OpenAI Agents SDK (adapter only)
+  - OpenTelemetry Python SDK/Collector
+  - Redis/Valkey client
+  - Pydantic for versioned Activity/model contracts
+  pinning_note: The PDF supplies exact Terraform/provider pins above but does not specify exact Python
+    package versions. Resolve and lock Python dependencies in the repository lockfile after verifying
+    compatibility; do not invent source pins.
+model_provider:
+  interface_methods:
+  - generate(ModelRequest) -> ModelResponse
+  - stream(ModelRequest) -> AsyncIterator
+  - embed(texts, profile) -> vectors
+  - health()
+  - capabilities()
+  - estimate_cost(ModelRequest)
+  initial_profiles:
+    economical:
+      provider: openai
+      model: gpt-5-mini-2025-08-07
+    high_reasoning:
+      provider: openai
+      model: gpt-5.5-2026-04-23
+    embedding:
+      provider: openai
+      model: text-embedding-3-small
+      dimensions: 512
+  retry_boundary: OpenAI client inner retries zero or minimal; Temporal owns bounded retry policy.
+artifact_contract:
+  object_key_pattern: v1/<environment>/<workspace_uuid>/<yyyy>/<mm>/<dd>/<artifact_uuid>/<sha256-prefix>/<sanitized_filename>
+  storage:
+    provider: s3
+    public_access_block: true
+    versioning: true
+    encryption: SSE-KMS
+    customer_managed_key: true
+    bucket_keys_recommended: true
+  retention_days:
+    ephemeral: 7
+    standard: 90
+    durable: 365
+  presigned_url_max_seconds: 900
+  upload_sequence:
+  - stream bytes
+  - calculate SHA-256 incrementally
+  - multipart upload if required
+  - HEAD/version verification
+  - verify bytes + checksum
+  - insert artifact record
+  - emit ArtifactStored event
+  object_lock: audit bucket only after explicit retention/legal decision
+tool_and_sandbox_contract:
+  risk_levels:
+    '0': pure reasoning/local read
+    '1': external read
+    '2': internal workspace write
+    '3': reversible external write
+    '4': irreversible/financial/security-sensitive write
+  human_approval_default_levels:
+  - 3
+  - 4
+  level_4_auto_promotion_allowed: false
+  sandbox_production_defaults:
+    network: 'off'
+    run_as_non_root: true
+    read_only_root_fs: true
+    ephemeral_workspace: true
+    host_mounts: false
+    privileged: false
+    cpu_memory_pid_wall_limits: true
+    metadata_endpoint_denied: true
+    private_cidrs_denied: true
+  providers:
+    docker: local/integration only
+    firecracker: high-risk production
+    openai: optional adapter behind feature flag
+observability:
+  required_metrics:
+  - continuum_runs_total
+  - continuum_run_duration_seconds
+  - continuum_workflow_failures_total
+  - continuum_activity_retries_total
+  - continuum_queue_backlog
+  - continuum_model_requests_total
+  - continuum_model_tokens_total
+  - continuum_model_cost_usd_total
+  - continuum_context_compile_seconds
+  - continuum_memory_query_seconds
+  - continuum_tool_executions_total
+  - continuum_sandbox_violations_total
+  - continuum_action_approvals_total
+  - continuum_eval_score
+  - continuum_cogs_usd_total
+  - continuum_event_hash_failures_total
+  prohibited_metric_dimensions:
+  - run_id
+  - user_id
+  trace_redactions:
+  - raw prompts
+  - raw source bodies
+  - full personal data
+  - credentials
+  - access tokens
+  - API keys
+  - private connector payloads
+provenance_notes:
+- All 25 table names are directly enumerated by the v1.2 PDF.
+- The PDF provides full DDL for memory_embeddings; this artifact preserves its 512-dimensional vector
+  and HNSW contract.
+- The PDF defines the event field contract; this artifact implements those fields in continuum.events.
+- Other table columns and constraints are explicit implementation proposals because the PDF does not supply
+  full DDL for those tables.
+- No source-defined Python dependency versions were fabricated.
