@@ -72,3 +72,40 @@ pending hard gates fails; an unmutated copy passes.
   (`FND-TEMP3-G5` PASS). `FND-TEMP3-G6` is still PENDING: it needs the 5
   server-dependent tests executed (CI) and fresh G3 evidence, so `SRC-002`/`SRC-003`
   stay open and the package stays `in_progress`.
+
+## FND-TEMP3-G6 progress — server-dependent tests executed in CI (2026-12-20)
+
+Source: GitHub Actions run `50598754601` ("Temporal Foundation"), job `temporal-contracts`
+(job id `156128790199`), head `e2234c9` on PR #16. The Temporal code under test is
+unchanged from `main` at `0dac0ce`; PR #16 changes only ADR/registry/evidence text.
+Log lines quoted verbatim from the job log:
+
+```
+Temporal policy matches the manifest and the v1.2 section 7.1 reproduction.
+test_foundation_workflow_executes_through_temporal_worker (test_temporal_execution.TemporalExecutionTests...) ... ok
+test_invalid_request_fails_execution_without_workflow_task_retry_loop (test_temporal_execution.TemporalExecutionTests...) ... ok
+test_current_history_records_patch_marker_and_replays (test_temporal_replay.TemporalReplayTests...) ... ok
+test_current_workflow_replays_pre_patch_history (test_temporal_replay.TemporalReplayTests...) ... ok
+test_versioned_worker_covers_and_executes_foundation_queue (test_worker_versioning.WorkerVersioningTests...) ... ok
+Ran 44 tests in 5.630s
+OK
+```
+
+The five tests above are the ones that start `WorkflowEnvironment.start_time_skipping()`
+(a real Temporal test server) and could not run in the review sandbox. The log contains no
+`skipped` marker. The same job also ran the 17-mutation verifier test
+(`test_every_mutation_is_rejected_for_its_own_reason ... ok`).
+
+**What this closes of G6:** the clause "the full Temporal suite including the server-dependent
+tests has executed against it".
+
+**What it does not close — `FND-TEMP3-G6` stays `PENDING`:**
+
+- `FND-TEMP-G3` has not been re-passed. It needs its own fresh evidence entry in
+  `FND-TEMP-001`/`FND-TEMP-002`; this section is evidence for it, not the re-pass.
+- `SRC-003` is not resolved: worker coverage is still declarative, there are no rendered
+  per-queue worker pools and `infra/` is empty (`OPEN-WORKER-POOLS`, `FND-DEPLOY-001`).
+  A green run of tests that execute one worker on `continuum.foundation` does not show
+  that workers poll the five other queues.
+- `SRC-002` is not yet resolved in the registry; whether ADR-0011 plus this run suffices
+  is the owner's call on the gap's own wording.
