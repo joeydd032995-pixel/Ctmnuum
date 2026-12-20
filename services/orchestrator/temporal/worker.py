@@ -5,7 +5,13 @@ from dataclasses import dataclass
 from temporalio.common import VersioningBehavior, WorkerDeploymentVersion
 from temporalio.worker import WorkerDeploymentConfig
 
-from services.orchestrator.temporal.policies import TASK_QUEUES, WORKER_VERSIONING
+from services.orchestrator.temporal.policies import (
+    DEFERRED_QUEUES,
+    TASK_QUEUES,
+    V12_QUEUES,
+    WORKER_VERSIONING,
+    TaskQueueSpec,
+)
 
 FOUNDATION_DEPLOYMENT_NAME = "continuum-orchestrator"
 
@@ -17,6 +23,12 @@ class WorkerDeployment:
     task_queues: tuple[str, ...]
     rollback_build_id: str | None
     preview_features_enabled: bool
+    # Scaling requirements v1.2 attaches to each covered queue it names.
+    scaling: tuple[TaskQueueSpec, ...] = ()
+    # Required queues deliberately not covered, with the reason. A queue missing
+    # from `task_queues` that is not listed here is an uncovered queue, not a
+    # deferred one.
+    deferred_queues: tuple[tuple[str, str], ...] = ()
 
 
 def build_worker_deployment(
@@ -34,6 +46,24 @@ def build_worker_deployment(
         task_queues=TASK_QUEUES,
         rollback_build_id=rollback_build_id,
         preview_features_enabled=WORKER_VERSIONING.preview_only_required,
+        scaling=tuple(q for q in V12_QUEUES if q.name in TASK_QUEUES),
+        deferred_queues=tuple(sorted(DEFERRED_QUEUES.items())),
+    )
+
+
+def unresolved_scaling_requirements(deployment: WorkerDeployment) -> tuple[str, ...]:
+    """Scaling requirements v1.2 states but gives no value for.
+
+    v1.2 requires `continuum.sandbox` to carry a "hard maximum" and states no
+    number. Inventing one here would present a guess as recovered text, so the
+    requirement is surfaced instead: a deployment that has not been given a
+    maximum reports it, and the Helm/KEDA package that owns the number
+    (FND-DEPLOY-001) must close it.
+    """
+    return tuple(
+        f"{spec.name}: hard maximum is required by v1.2 and has no value"
+        for spec in deployment.scaling
+        if spec.hard_maximum_required
     )
 
 

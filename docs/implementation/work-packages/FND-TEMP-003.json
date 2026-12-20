@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "id": "FND-TEMP-003",
+  "phase": "foundation",
+  "title": "Temporal queue, priority and scaling reconciliation to v1.2 (F-06 and F-08)",
+  "status": "in_progress",
+  "risk": "medium",
+  "approval_required": false,
+  "source_requirements": [
+    "CONT-V12-TEMP-001",
+    "CONT-V12-GOV-003",
+    "CONT-LOCAL-GOV-001"
+  ],
+  "dependencies": [
+    "FND-SPEC-002"
+  ],
+  "acceptance_gates": [
+    {
+      "id": "FND-TEMP3-G1",
+      "description": "The six v1.2 task queues, their minimum workers and scale policies, the 1-5 priority scale with 1 highest, and the fairness plan weights are asserted against literal v1.2 values, independent of the module under test.",
+      "hard": true,
+      "status": "PASS",
+      "evidence": [
+        {"path": "services/orchestrator/temporal/policies.py"},
+        {"path": "docs/implementation/temporal-policy.json"},
+        {"path": "tests/temporal/test_temporal_policy_v12.py"},
+        {"path": "docs/implementation/evidence/FND-TEMP-003.md"}
+      ]
+    },
+    {
+      "id": "FND-TEMP3-G2",
+      "description": "Every queue the code carries is either a v1.2 queue or classified in the manifest, so an undocumented queue fails verification whether or not it carries a [DECISION] tag.",
+      "hard": true,
+      "status": "PASS",
+      "evidence": [
+        {"path": "scripts/verify_temporal_policy.py"},
+        {"path": "docs/implementation/temporal-policy.json"},
+        {"path": "tests/temporal/test_temporal_policy_mutations.py"},
+        {"path": "docs/implementation/evidence/FND-TEMP-003.md"}
+      ]
+    },
+    {
+      "id": "FND-TEMP3-G3",
+      "description": "The worker deployment covers every enabled v1.2 queue or carries an explicit, reasoned deferral, carries the scaling requirements, and removing a queue fails verification (F-08).",
+      "hard": true,
+      "status": "PASS",
+      "evidence": [
+        {"path": "services/orchestrator/temporal/worker.py"},
+        {"path": "tests/temporal/test_temporal_policy_v12.py"},
+        {"path": "tests/temporal/test_temporal_policy_mutations.py"},
+        {"path": "docs/implementation/evidence/FND-TEMP-003.md"}
+      ]
+    },
+    {
+      "id": "FND-TEMP3-G4",
+      "description": "Seventeen deliberate corruptions of the queue, priority, scaling, fairness, deployment and manifest inputs are each rejected by the real verifier for the specific reason expected, and the verifier's own mutation test is shown able to fail.",
+      "hard": true,
+      "status": "PASS",
+      "evidence": [
+        {"path": "tests/temporal/test_temporal_policy_mutations.py"},
+        {"path": "docs/implementation/evidence/FND-TEMP-003.md"}
+      ]
+    },
+    {
+      "id": "FND-TEMP3-G5",
+      "description": "Every deviation from v1.2 is approved by an Accepted ADR: ADR-0011 accepts continuum.foundation as a Foundation extension. Until then SRC-002 stays open and FND-TEMP-001 stays reopened.",
+      "hard": true,
+      "status": "PENDING",
+      "evidence": []
+    },
+    {
+      "id": "FND-TEMP3-G6",
+      "description": "The reopened FND-TEMP-G3 is re-passed with evidence produced after the reconciliation, the full Temporal suite including the server-dependent tests has executed against it, and SRC-002 and SRC-003 are resolved.",
+      "hard": true,
+      "status": "PENDING",
+      "evidence": []
+    }
+  ],
+  "blockers": [],
+  "rollback": "Revert the FND-TEMP-003 commits. Nothing persisted encodes the queue set: no workflow or history routes to a removed queue, and continuum.foundation, which recorded histories use, is kept. Reverting restores the seven-queue, inverted-priority policy that F-06 describes, and the reopened FND-TEMP-001 records would then need to stay reopened, so a revert should be paired with another correction."
+}

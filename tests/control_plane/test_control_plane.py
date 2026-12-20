@@ -422,12 +422,72 @@ class RepositoryContractTests(unittest.TestCase):
         eligible = {item["id"] for item in strict_eligible_work_packages(state)}
         if temporal["status"] in {"planned", "ready"}:
             self.assertIn("FND-TEMP-001", eligible)
+        elif temporal["status"] == "blocked":
+            # Reopened by the F-06/F-08 reconciliation (FND-TEMP-003). Blocked is
+            # only valid while the source gaps that justify it are open: a quiet
+            # return to `complete`, or an unexplained `blocked`, must fail here.
+            self.assertNotIn("FND-TEMP-001", eligible)
+            for gap_id in temporal["blockers"]:
+                self.assertEqual(state.source_gaps[gap_id]["status"], "open", gap_id)
+            self.assertEqual(sorted(temporal["blockers"]), ["SRC-002", "SRC-003"])
+            reopened = next(g for g in temporal["acceptance_gates"] if g["id"] == "FND-TEMP-G3")
+            self.assertEqual(reopened["status"], "PENDING")
         else:
             self.assertEqual(temporal["status"], "complete")
             self.assertNotIn("FND-TEMP-001", eligible)
             hard_gates = [gate for gate in temporal["acceptance_gates"] if gate["hard"]]
             self.assertGreaterEqual(len(hard_gates), 1)
             self.assertTrue(all(gate["status"] == "PASS" for gate in hard_gates))
+
+    def _mutated_errors(self, mutate: object) -> list[str]:
+        """Copy the registry, apply one corruption to it, and run the full verifier."""
+        import shutil
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(
+                ROOT,
+                root,
+                dirs_exist_ok=True,
+                ignore=shutil.ignore_patterns(
+                    ".git", ".venv", "node_modules", "__pycache__", ".mypy_cache", ".ruff_cache"
+                ),
+            )
+            mutate(root)  # type: ignore[operator]
+            return verify_repository(root) + policy_errors(load_control_state(root))
+
+    def _edit_package(self, root: Path, package_id: str, **changes: object) -> None:
+        path = root / f"docs/implementation/work-packages/{package_id}.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data.update(changes)
+        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+    def test_unmutated_copy_of_the_registry_passes(self) -> None:
+        """Control for the mutation tests below: they must fail for their own reason."""
+        self.assertEqual(self._mutated_errors(lambda root: None), [])
+
+    def test_unresolved_f06_prevents_temporal_acceptance_from_standing(self) -> None:
+        """F-06 hid behind a PASS. Restoring `complete` while SRC-002 is open must fail."""
+        errors = self._mutated_errors(
+            lambda root: self._edit_package(root, "FND-TEMP-001", status="complete", blockers=[])
+        )
+        self.assertTrue(
+            any("SRC-002" in e and "must appear in blockers" in e for e in errors), errors
+        )
+
+    def test_dependent_of_a_reopened_package_cannot_stay_complete(self) -> None:
+        errors = self._mutated_errors(
+            lambda root: self._edit_package(root, "FND-TEMP-002", status="complete", blockers=[])
+        )
+        self.assertTrue(
+            any("dependency 'FND-TEMP-001' must be complete" in e for e in errors), errors
+        )
+
+    def test_corrective_temporal_package_cannot_complete_with_a_pending_decision(self) -> None:
+        errors = self._mutated_errors(
+            lambda root: self._edit_package(root, "FND-TEMP-003", status="complete")
+        )
+        self.assertTrue(any("requires hard gate PASS" in e for e in errors), errors)
 
 
 if __name__ == "__main__":

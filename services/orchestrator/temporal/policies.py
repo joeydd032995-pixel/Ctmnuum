@@ -182,24 +182,103 @@ class WorkerVersioningPolicy:
     deployment_strategy: str
 
 
-TASK_QUEUES: tuple[str, ...] = (
-    FOUNDATION_TASK_QUEUE,
-    "continuum.interactive",
-    "continuum.standard",
-    "continuum.background",
-    "continuum.evaluation",
-    "continuum.mutation",
-    "continuum.sandbox",
+@dataclass(frozen=True, slots=True)
+class TaskQueueSpec:
+    """One Temporal task queue and the operating requirements v1.2 attaches to it.
+
+    [V12] §7.1 states, per queue, a minimum worker count and a scale policy. Two of
+    those policies are safety-relevant and are encoded as fields, not prose:
+    `continuum.actions` is "HPA; no scale-to-zero" and `continuum.sandbox` is "KEDA
+    with hard maximum". A deployment that silently scales the side-effect queue to
+    zero has no worker for external actions, and the only symptom is work that is
+    never picked up.
+    """
+
+    name: str
+    min_workers: int
+    scale_policy: str
+    scale_to_zero_forbidden: bool
+    hard_maximum_required: bool
+    enabled: bool
+
+    def __post_init__(self) -> None:
+        if not self.name.startswith("continuum."):
+            raise ValueError(f"queue name {self.name!r} must be in the continuum.* namespace")
+        if self.min_workers < 0:
+            raise ValueError("min_workers must not be negative")
+        if self.scale_to_zero_forbidden and self.min_workers < 1:
+            raise ValueError(
+                f"{self.name}: scale-to-zero is forbidden but min_workers={self.min_workers}; "
+                "a queue that may not scale to zero needs at least one worker"
+            )
+
+
+# [V12] §7.1 task queues, reproduced in the derived artifact's section 7.1. Values
+# are recovered specification text, not a reconstruction. Do not adjust them
+# without a source that supersedes v1.2; docs/implementation/temporal-policy.json
+# and tests/temporal/test_temporal_policy_v12.py hold independent copies, so a
+# change here that is not matched there fails verification.
+V12_QUEUES: tuple[TaskQueueSpec, ...] = (
+    TaskQueueSpec("continuum.control", 2, "HPA / Worker Controller", False, False, True),
+    TaskQueueSpec("continuum.interactive", 2, "KEDA + Worker Controller", False, False, True),
+    TaskQueueSpec("continuum.batch", 0, "KEDA scale-to-zero", False, False, True),
+    TaskQueueSpec("continuum.actions", 2, "HPA; no scale-to-zero", True, False, True),
+    TaskQueueSpec("continuum.sandbox", 0, "KEDA with hard maximum", False, True, True),
+    # v1.2: "Disabled until configured". Not a Continuum decision to omit it.
+    TaskQueueSpec("continuum.gpu", 0, "Disabled until configured", False, False, False),
 )
 
+# Not named by v1.2. `continuum.foundation` predates the reconciliation: the
+# Foundation workflow, its replay history and every Temporal test run on it, so
+# it cannot be removed without breaking recorded histories. It is kept as an
+# extension that is *awaiting an explicit decision* (ADR-0011, status Proposed);
+# it is not presented as recovered v1.2 behaviour. Until ADR-0011 is Accepted,
+# source gap SRC-002 stays open and FND-TEMP-001 stays reopened.
+FOUNDATION_EXTENSION_QUEUES: tuple[str, ...] = (FOUNDATION_TASK_QUEUE,)
+
+# Queues this deployment covers: every enabled v1.2 queue plus the extension.
+TASK_QUEUES: tuple[str, ...] = tuple(q.name for q in V12_QUEUES if q.enabled) + (
+    FOUNDATION_EXTENSION_QUEUES
+)
+
+# A required queue that is deliberately not covered must be named here with its
+# reason. Absence from TASK_QUEUES is never an implicit deferral.
+DEFERRED_QUEUES: dict[str, str] = {
+    "continuum.gpu": "v1.2 section 7.1: Disabled until configured",
+}
+
+# [V12] §7.1 priority, "1 is highest". Temporal's own `Priority.priority_key` is
+# also "smaller integers correspond to higher priorities" with a default maximum
+# of 5, so no conversion is applied at the Temporal boundary; that is stated here
+# and asserted in tests rather than left implicit. The in-tree scale this
+# replaces ran 10-80 with 80 highest: the reverse direction.
+#
+# The five numbered meanings are [V12]. The names below are [DERIVED]: each is a
+# word from v1.2's own label for that level, grouped as v1.2 groups them.
 PRIORITIES: dict[str, int] = {
-    "interactive": 80,
-    "production_action": 70,
-    "standard": 50,
-    "background": 30,
-    "memory_distillation": 20,
-    "evaluation": 15,
-    "mutation": 10,
+    "action_completion": 1,
+    "approval": 1,
+    "critical_recovery": 1,
+    "interactive": 2,
+    "standard": 3,
+    "evaluation": 4,
+    "memory": 4,
+    "watcher": 4,
+    "bulk": 5,
+    "mutation": 5,
+    "ingestion": 5,
+}
+
+# [V12] §7.1 fairness weights by plan. The fairness *key*
+# (`w:<base32(sha256(workspace_id))[0:26]>`) is deliberately not implemented:
+# v1.2 does not say whether the base32 text is upper or lower case, and fair
+# scheduling is not a Foundation deliverable. Deferred, not forgotten: see the
+# open item in docs/implementation/temporal-policy.json.
+FAIRNESS_PLAN_WEIGHTS: dict[str, float] = {
+    "internal_enterprise": 2.0,
+    "team_builder": 1.5,
+    "pro_personal": 1.0,
+    "free": 0.5,
 }
 
 # Timeouts: [DECISION: ADR-0007]. Retry policy per class: [DERIVED], reasoned in

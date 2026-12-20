@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "requirement_id": "CONT-V12-TEMP-001",
+  "provenance_note": "Values tagged V12 are reproduced from v1.2 section 7.1 as carried in docs/spec/Continuum_v1.2_Core_Implementation_Artifact.derived.md section 7.1. The v1.2 report itself is not committed, so scripts/verify_temporal_policy.py also cross-checks this manifest against that reproduction. Values tagged DERIVED are inferred from a cited v1.2 statement. Nothing here is tagged DECISION without an ADR.",
+  "queues": [
+    {
+      "name": "continuum.control",
+      "responsibility": "Workflow coordination",
+      "min_workers": 2,
+      "scale_policy": "HPA / Worker Controller",
+      "scale_to_zero_forbidden": false,
+      "hard_maximum_required": false,
+      "enabled": true,
+      "provenance": "V12",
+      "deployment": {"disposition": "covered"}
+    },
+    {
+      "name": "continuum.interactive",
+      "responsibility": "Agent/model/context work",
+      "min_workers": 2,
+      "scale_policy": "KEDA + Worker Controller",
+      "scale_to_zero_forbidden": false,
+      "hard_maximum_required": false,
+      "enabled": true,
+      "provenance": "V12",
+      "deployment": {"disposition": "covered"}
+    },
+    {
+      "name": "continuum.batch",
+      "responsibility": "Evals, embeddings, memory, Watchers",
+      "min_workers": 0,
+      "scale_policy": "KEDA scale-to-zero",
+      "scale_to_zero_forbidden": false,
+      "hard_maximum_required": false,
+      "enabled": true,
+      "provenance": "V12",
+      "deployment": {"disposition": "covered"}
+    },
+    {
+      "name": "continuum.actions",
+      "responsibility": "External side effects",
+      "min_workers": 2,
+      "scale_policy": "HPA; no scale-to-zero",
+      "scale_to_zero_forbidden": true,
+      "hard_maximum_required": false,
+      "enabled": true,
+      "provenance": "V12",
+      "deployment": {"disposition": "covered"}
+    },
+    {
+      "name": "continuum.sandbox",
+      "responsibility": "Isolated computation",
+      "min_workers": 0,
+      "scale_policy": "KEDA with hard maximum",
+      "scale_to_zero_forbidden": false,
+      "hard_maximum_required": true,
+      "enabled": true,
+      "provenance": "V12",
+      "deployment": {"disposition": "covered"}
+    },
+    {
+      "name": "continuum.gpu",
+      "responsibility": "Optional GPU work",
+      "min_workers": 0,
+      "scale_policy": "Disabled until configured",
+      "scale_to_zero_forbidden": false,
+      "hard_maximum_required": false,
+      "enabled": false,
+      "provenance": "V12",
+      "deployment": {
+        "disposition": "deferred",
+        "basis": "v1.2 section 7.1 states the queue is 'Disabled until configured'. The deferral is v1.2's own, not a Continuum decision.",
+        "reopen_when": "a GPU queue is configured"
+      }
+    }
+  ],
+  "extensions": [
+    {
+      "name": "continuum.foundation",
+      "classification": "awaiting_decision",
+      "decision": "ADR-0011",
+      "reason": "Not named by v1.2. The Foundation workflow, its recorded replay history and every Temporal test run on it, so removing it would invalidate recorded histories. Kept, and not presented as v1.2 behaviour, until ADR-0011 is Accepted.",
+      "deployment": {"disposition": "covered"}
+    },
+    {
+      "name": "continuum.standard",
+      "classification": "removed",
+      "reason": "Invented by the pre-reconciliation tree; no v1.2 counterpart. Measured before removal: referenced only by the TASK_QUEUES tuple and one assertion; no workflow, activity, history or deployment routes to it."
+    },
+    {
+      "name": "continuum.background",
+      "classification": "removed",
+      "reason": "Invented by the pre-reconciliation tree; no v1.2 counterpart. Measured before removal: referenced only by the TASK_QUEUES tuple and one assertion; no workflow, activity, history or deployment routes to it."
+    },
+    {
+      "name": "continuum.evaluation",
+      "classification": "removed",
+      "reason": "Invented by the pre-reconciliation tree; v1.2 places evaluation work on continuum.batch. Measured before removal: referenced only by the TASK_QUEUES tuple and one assertion."
+    },
+    {
+      "name": "continuum.mutation",
+      "classification": "removed",
+      "reason": "Invented by the pre-reconciliation tree; v1.2 places mutation work at priority 5, not on its own queue. Measured before removal: referenced only by the TASK_QUEUES tuple and one assertion."
+    }
+  ],
+  "priority": {
+    "direction": "1_is_highest",
+    "levels": {
+      "1": "action completion / approval / critical recovery",
+      "2": "interactive",
+      "3": "standard",
+      "4": "evaluation / memory / watcher",
+      "5": "bulk / mutation / non-urgent ingestion"
+    },
+    "keys": {
+      "action_completion": 1,
+      "approval": 1,
+      "critical_recovery": 1,
+      "interactive": 2,
+      "standard": 3,
+      "evaluation": 4,
+      "memory": 4,
+      "watcher": 4,
+      "bulk": 5,
+      "mutation": 5,
+      "ingestion": 5
+    },
+    "keys_provenance": "DERIVED: each key is a word from v1.2's own label for that level, grouped as v1.2 groups them. The five numbered meanings are V12.",
+    "temporal_sdk": {
+      "direction": "identical",
+      "adapter": "none",
+      "basis": "temporalio.common.Priority.priority_key: 'smaller integers correspond to higher priorities', default maximum 5. Same direction and range as v1.2, so no conversion is applied. tests/temporal/test_temporal_policy_v12.py fails if the SDK's documented direction changes."
+    }
+  },
+  "fairness": {
+    "plan_weights": {
+      "internal_enterprise": 2.0,
+      "team_builder": 1.5,
+      "pro_personal": 1.0,
+      "free": 0.5
+    },
+    "weights_provenance": "V12",
+    "key_format": "w:<base32(sha256(workspace_id))[0:26]>",
+    "key_implementation": "deferred"
+  },
+  "open_items": [
+    {
+      "id": "OPEN-SANDBOX-MAX",
+      "queue": "continuum.sandbox",
+      "statement": "v1.2 requires a hard maximum and states no number. No value is encoded; inventing one would present a guess as recovered text.",
+      "owner": "FND-DEPLOY-001",
+      "acceptance": "A KEDA configuration carries a numeric maximum for continuum.sandbox, with the number approved by an ADR."
+    },
+    {
+      "id": "OPEN-FAIRNESS-KEY",
+      "statement": "The fairness key is not implemented. v1.2 does not say whether the base32 text is upper or lower case, and fair scheduling is not a Foundation deliverable.",
+      "owner": "unassigned",
+      "acceptance": "A package that implements fair scheduling states the case and tests the key against literal vectors."
+    },
+    {
+      "id": "OPEN-WORKER-POOLS",
+      "statement": "The deployment declares queue coverage. No per-queue worker pool runs and infra/helm, infra/kubernetes and infra/temporal are empty, so whether workers actually poll these queues is not yet verified.",
+      "owner": "FND-DEPLOY-001",
+      "acceptance": "Rendered Helm/KEDA output, validated against this manifest, shows a worker pool per covered queue with the minimums above."
+    }
+  ]
+}
