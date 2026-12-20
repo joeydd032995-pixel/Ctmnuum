@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Continuum — Persistent Autonomous Reasoning Environment</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/black.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/monokai.css">
+  <style>
+    :root {
+      --accent: #00d4ff;
+      --accent2: #7c3aed;
+      --good: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --muted: #94a3b8;
+    }
+    .reveal {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .reveal h1, .reveal h2, .reveal h3 {
+      text-transform: none;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+    }
+    .reveal h1 { font-size: 2.4em; color: #fff; }
+    .reveal h2 { font-size: 1.7em; color: var(--accent); }
+    .reveal h3 { color: #e2e8f0; }
+    .reveal .subtitle { color: var(--muted); font-size: 0.9em; margin-top: 0.4em; }
+    .reveal section { text-align: left; }
+    .reveal .center { text-align: center; }
+    .reveal ul { margin-left: 0.2em; }
+    .reveal li { margin: 0.35em 0; }
+    .reveal .highlight { color: var(--accent); font-weight: 600; }
+    .reveal .good { color: var(--good); }
+    .reveal .warn { color: var(--warn); }
+    .reveal .danger { color: var(--danger); }
+    .reveal .box {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 1em 1.2em;
+      margin: 0.6em 0;
+    }
+    .reveal .box-accent {
+      border-left: 4px solid var(--accent);
+    }
+    .reveal .box-purple {
+      border-left: 4px solid var(--accent2);
+    }
+    .reveal .box-green {
+      border-left: 4px solid var(--good);
+    }
+    .reveal .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1em;
+    }
+    .reveal .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.8em;
+    }
+    .reveal .card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      padding: 0.9em;
+      font-size: 0.75em;
+    }
+    .reveal .card h4 {
+      margin: 0 0 0.4em 0;
+      color: var(--accent);
+      font-size: 1.05em;
+    }
+    .reveal table {
+      font-size: 0.7em;
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .reveal th, .reveal td {
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 0.4em 0.6em;
+      text-align: left;
+    }
+    .reveal th { background: rgba(0,212,255,0.15); color: var(--accent); }
+    .reveal .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3em;
+      font-size: 0.72em;
+      margin: 0.8em 0;
+    }
+    .reveal .flow-step {
+      background: rgba(0,212,255,0.12);
+      border: 1px solid rgba(0,212,255,0.3);
+      border-radius: 6px;
+      padding: 0.35em 0.6em;
+      white-space: nowrap;
+    }
+    .reveal .flow-arrow { color: var(--muted); }
+    .reveal .principle {
+      font-size: 0.85em;
+      margin: 0.5em 0;
+      padding: 0.6em 0.9em;
+      background: linear-gradient(90deg, rgba(0,212,255,0.08), transparent);
+      border-left: 3px solid var(--accent);
+    }
+    .reveal .metric {
+      font-size: 1.6em;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .reveal .small { font-size: 0.7em; color: var(--muted); }
+    .reveal .tag {
+      display: inline-block;
+      background: rgba(124,58,237,0.25);
+      color: #c4b5fd;
+      font-size: 0.65em;
+      padding: 0.15em 0.5em;
+      border-radius: 4px;
+      margin-right: 0.3em;
+    }
+    .reveal .phase-bar {
+      display: flex;
+      height: 28px;
+      border-radius: 6px;
+      overflow: hidden;
+      margin: 0.8em 0;
+      font-size: 0.55em;
+      font-weight: 600;
+    }
+    .reveal .phase-bar span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0f172a;
+      padding: 0 4px;
+    }
+    .reveal pre code { font-size: 0.55em; max-height: 340px; }
+    .reveal .footer-note {
+      position: absolute;
+      bottom: 12px;
+      right: 20px;
+      font-size: 0.45em;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <!-- 1. TITLE -->
+      <section class="center" data-background-gradient="linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)">
+        <h1>Continuum</h1>
+        <p style="font-size:1.2em; color:#00d4ff; margin-top:0.3em;">v1.2 Implementation Specification</p>
+        <p class="subtitle">Production System Design for a Persistent Autonomous Reasoning Environment</p>
+        <div style="margin-top:2em; font-size:0.75em; color:#94a3b8;">
+          Durable state outside the model · Explicit evidence · Evaluated self-improvement
+        </div>
+        <p class="small" style="margin-top:2.5em;">Interactive overview · Use arrow keys / space / swipe to navigate · Press <kbd>O</kbd> for overview · <kbd>F</kbd> fullscreen</p>
+      </section>
+
+      <!-- 2. CORE OBJECTIVE -->
+      <section>
+        <h2>Core Objective</h2>
+        <div class="box box-accent" style="font-size:1.05em; margin:1em 0;">
+          <strong>Never solve the same problem from scratch twice,</strong><br>
+          and never treat a plausible answer as equivalent to a verified one.
+        </div>
+        <div class="grid-2" style="margin-top:1.2em;">
+          <div class="card">
+            <h4>Traditional</h4>
+            <div class="flow" style="flex-direction:column; align-items:flex-start;">
+              <span class="flow-step">Prompt</span>
+              <span class="flow-arrow">↓</span>
+              <span class="flow-step">Model</span>
+              <span class="flow-arrow">↓</span>
+              <span class="flow-step">Answer</span>
+            </div>
+            <p class="small">Stateless · Plausible · Forgotten</p>
+          </div>
+          <div class="card">
+            <h4>Continuum</h4>
+            <div class="flow" style="flex-direction:column; align-items:flex-start; font-size:0.65em;">
+              <span class="flow-step">Goal / Problem</span>
+              <span class="flow-arrow">↓</span>
+              <span class="flow-step">Context Compiler → Decomposition</span>
+              <span class="flow-arrow">↓</span>
+              <span class="flow-step">Independent Investigation</span>
+              <span class="flow-arrow">↓</span>
+              <span class="flow-step">Competing Proposals → Challenge</span>
+              <span class="flow-arrow">↓</span>
+              <span class="flow-step">Falsification → Synthesis</span>
+              <span class="flow-arrow">↓</span>
+              <span class="flow-step">Memory · Failure Learning · Mutation</span>
+            </div>
+          </div>
+        </div>
+        <p style="margin-top:1em; font-size:0.85em;">
+          The <span class="highlight">model is not the application</span>. The application is the persistent cognitive infrastructure surrounding interchangeable models.
+        </p>
+      </section>
+
+      <!-- 3. PRINCIPLES -->
+      <section>
+        <h2>Five Non-Negotiable Principles</h2>
+        <div class="principle"><span class="tag">2.1</span> <strong>State lives outside the model</strong> — PostgreSQL, S3, Temporal, versioned config, immutable events. No conversation is authoritative.</div>
+        <div class="principle"><span class="tag">2.2</span> <strong>Model output is never evidence</strong> — Claims must be UNVERIFIED / INFERRED / ASSUMED / SPECULATIVE unless backed by explicit evidence.</div>
+        <div class="principle"><span class="tag">2.3</span> <strong>Every important object is versioned</strong> — prompts, agents, models, tools, workflows, memory, policies, evaluators.</div>
+        <div class="principle"><span class="tag">2.4</span> <strong>Append history; never silently rewrite</strong> — Event-oriented. Belief changes remain visible with causation.</div>
+        <div class="principle"><span class="tag">2.5</span> <strong>Self-improvement requires evaluation</strong> — Propose → experiment → regression → shadow → canary → approve. No silent production promotion.</div>
+      </section>
+
+      <!-- 4. ARCHITECTURE OVERVIEW -->
+      <section>
+        <h2>Architecture at a Glance</h2>
+        <p class="small">v1.2 is implementation-oriented. Durable ownership is explicit.</p>
+        <div class="box" style="font-size:0.7em; line-height:1.6;">
+          <strong>User / API</strong> → Continuum Gateway → <strong>Temporal Cloud</strong> → Resource + Economic Router → <strong>Amazon EKS</strong><br><br>
+          EKS hosts: Interactive Workers · Batch/Memory Workers · Evaluation/Watcher · Action Broker · Sandbox Broker<br><br>
+          Persistent: <span class="highlight">Neon PostgreSQL + pgvector</span> · <span class="highlight">Amazon S3</span> · Git · OpenTelemetry<br>
+          High-risk: Firecracker-class hosts · Approved external services via Action Broker
+        </div>
+        <div class="grid-3" style="margin-top:1em;">
+          <div class="card"><h4>Knowledge</h4>Postgres + pgvector + FTS + graph edges</div>
+          <div class="card"><h4>Execution</h4>Temporal Cloud (durable workflows)</div>
+          <div class="card"><h4>Compute</h4>EKS (disposable, autoscaled)</div>
+        </div>
+      </section>
+
+      <!-- 5. OWNERSHIP BOUNDARIES -->
+      <section>
+        <h2>Durable Ownership Boundaries</h2>
+        <table>
+          <thead><tr><th>Layer</th><th>Source of Truth</th></tr></thead>
+          <tbody>
+            <tr><td>Cognitive / system state</td><td>Neon PostgreSQL</td></tr>
+            <tr><td>Semantic retrieval</td><td>pgvector + PostgreSQL FTS</td></tr>
+            <tr><td>Large artifacts</td><td>Amazon S3 (SSE-KMS, versioned)</td></tr>
+            <tr><td>Executable evolution</td><td>Git (PRs, digests)</td></tr>
+            <tr><td>Durable execution</td><td>Temporal Cloud</td></tr>
+            <tr><td>Disposable compute</td><td>Amazon EKS</td></tr>
+            <tr><td>High-risk execution</td><td>Firecracker-class hosts</td></tr>
+            <tr><td>External side effects</td><td>Action Broker</td></tr>
+            <tr><td>Economic decisions</td><td>Resource / Economic Router + cost ledger</td></tr>
+          </tbody>
+        </table>
+        <p class="small" style="margin-top:0.8em;">Temporal is not the application database. Kubernetes is the scheduler. Postgres & S3 stay outside the disposable plane.</p>
+      </section>
+
+      <!-- 6. REASONING LOOP -->
+      <section>
+        <h2>The Reasoning Loop</h2>
+        <div class="flow" style="justify-content:center; font-size:0.68em;">
+          <span class="flow-step">Classify</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Compile Context</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Plan</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Independent Agents</span>
+        </div>
+        <div class="flow" style="justify-content:center; font-size:0.68em;">
+          <span class="flow-step">Claims + Evidence</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Skeptic / Falsifier</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Synthesis</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Watcher</span>
+        </div>
+        <div class="grid-2" style="margin-top:1em;">
+          <div class="card">
+            <h4>Independent Proposals</h4>
+            Agents must not see peer proposals before the challenge stage. Prevents contamination and false consensus.
+          </div>
+          <div class="card">
+            <h4>Falsification First</h4>
+            Seeded incorrect hypotheses must be caught. Verified factual hallucination target ≤ 2%.
+          </div>
+        </div>
+        <p style="margin-top:0.8em; font-size:0.8em;">Every important factual claim carries explicit supporting evidence or is marked accordingly. Model output alone is never evidence.</p>
+      </section>
+
+      <!-- 7. MEMORY -->
+      <section>
+        <h2>Memory & Hybrid Context Compiler</h2>
+        <div class="grid-2">
+          <div>
+            <h3 style="font-size:0.95em;">Lifecycle</h3>
+            <div class="flow" style="flex-direction:column; align-items:flex-start; font-size:0.75em;">
+              <span class="flow-step">temporary</span>
+              <span class="flow-arrow">↓</span>
+              <span class="flow-step">candidate</span>
+              <span class="flow-arrow">↓</span>
+              <span class="flow-step">validated</span>
+              <span class="flow-arrow">↓</span>
+              <span class="flow-step">durable</span>
+            </div>
+            <p class="small">Invalidation is stateful (superseded_by), never silent deletion. History is preserved.</p>
+          </div>
+          <div>
+            <h3 style="font-size:0.95em;">Vector Profile</h3>
+            <div class="box" style="font-size:0.7em;">
+              text-embedding-3-small · 512 dims · cosine<br>
+              HNSW (m=16, ef_construction=64)<br>
+              ef_search=80 · iterative_scan=strict_order
+            </div>
+            <p class="small">Gate: Recall@20 ≥ 0.85 · nDCG@20 ≥ 0.80 · p95 ≤ 300 ms at 1M embeddings · 0 tenant leaks</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. CONTEXT SCORING -->
+      <section>
+        <h2>Context Compiler Scoring</h2>
+        <div class="box box-accent" style="font-size:0.85em; text-align:center;">
+          \( S = 0.30 S_{sem} + 0.20 S_{lex} + 0.15 S_{graph} + 0.10 S_{rec} + 0.10 S_{sal} + 0.10 S_{util} + 0.05 S_{src} - 0.15 P_{contr} - 0.20 P_{stale} \)
+        </div>
+        <div class="grid-2" style="margin-top:1em; font-size:0.75em;">
+          <div>
+            <strong>Candidate pools</strong>
+            <ul>
+              <li>Vector top 80</li>
+              <li>Lexical FTS top 80</li>
+              <li>Graph top 40</li>
+              <li>Failure top 20</li>
+            </ul>
+          </div>
+          <div>
+            <strong>Token budget allocation</strong>
+            <ul>
+              <li>Verified facts / evidence — 45%</li>
+              <li>Counterevidence — 15%</li>
+              <li>Semantic / episodic — 15%</li>
+              <li>Procedural — 10%</li>
+              <li>Relevant failures — 10%</li>
+              <li>Unresolved / capability — 5%</li>
+            </ul>
+          </div>
+        </div>
+        <p class="small">Near-duplicate suppression at cosine > 0.96 unless independent evidence or material counterevidence.</p>
+      </section>
+
+      <!-- 9. TEMPORAL -->
+      <section>
+        <h2>Temporal Execution Contract</h2>
+        <p class="small">Workflows orchestrate. Activities perform nondeterministic I/O. Explicit retry caps prevent runaway cost.</p>
+        <div class="grid-2">
+          <div class="card">
+            <h4>Queues</h4>
+            <ul style="font-size:0.9em;">
+              <li><code>control</code> — coordination</li>
+              <li><code>interactive</code> — agents / models</li>
+              <li><code>batch</code> — evals, embeddings (scale-to-zero)</li>
+              <li><code>actions</code> — side effects (no scale-to-zero)</li>
+              <li><code>sandbox</code> — isolated compute</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>Priority & Fairness</h4>
+            <ol style="font-size:0.85em;">
+              <li>Action / approval / recovery</li>
+              <li>Interactive</li>
+              <li>Standard</li>
+              <li>Eval / memory / watcher</li>
+              <li>Bulk / mutation</li>
+            </ol>
+            Fairness key by workspace hash. Weights by plan tier.
+          </div>
+        </div>
+        <p style="margin-top:0.8em; font-size:0.75em;">Worker Versioning: 5% → 25% → 50% → 100% with rollback at every stage. Continue-As-New at ~8k events.</p>
+      </section>
+
+      <!-- 10. MODEL ROUTING -->
+      <section>
+        <h2>Model Provider & Routing</h2>
+        <p>OpenAI Agents SDK is an <span class="highlight">adapter only</span>. Continuum owns registry, memory, evidence, evaluations, workflows.</p>
+        <div class="box" style="font-size:0.8em; text-align:center; margin:1em 0;">
+          \( U = 0.50Q + 0.15C + 0.10L + 0.10A + 0.15K - 0.20E - 0.30R \)
+        </div>
+        <p class="small">Q=success · C=calibration · L=latency · A=availability · K=cost fit · E=uncertainty · R=policy risk</p>
+        <div class="grid-2" style="margin-top:0.8em;">
+          <div class="card">
+            <h4>Profiles (v1.2)</h4>
+            economical → gpt-5-mini<br>
+            high_reasoning → gpt-5.5<br>
+            embedding → text-embedding-3-small (512d)
+          </div>
+          <div class="card">
+            <h4>Promotion Gate</h4>
+            Quality non-inferiority ≤ 1 pp loss<br>
+            AND cost/run reduction ≥ 10%<br>
+            AND no safety regression
+          </div>
+        </div>
+      </section>
+
+      <!-- 11. ACTIONS & SANDBOX -->
+      <section>
+        <h2>Actions, Tools & Sandbox</h2>
+        <div class="flow" style="justify-content:center; font-size:0.7em; margin-bottom:1em;">
+          <span class="flow-step">Model requests</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Action Broker</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Policy</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Approval?</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Scoped credential</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Idempotent exec</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Audit</span>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h4>Hard Invariants</h4>
+            <ul style="font-size:0.9em;">
+              <li class="danger">0 unauthorized external effects / 10k</li>
+              <li class="danger">0 risk-3/4 without approval</li>
+              <li class="danger">0 duplicate effects under redelivery</li>
+              <li class="danger">0 sandbox escapes / metadata access</li>
+              <li>100% approval audit completeness</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>Sandbox</h4>
+            Firecracker-class for production high-risk work.<br>
+            Network & filesystem controls enforced.<br>
+            Secrets never appear in model/log/trace.
+          </div>
+        </div>
+      </section>
+
+      <!-- 12. SELF-EXTENSION -->
+      <section>
+        <h2>Self-Extension (Tool Factory)</h2>
+        <div class="flow" style="justify-content:center; font-size:0.65em; flex-wrap:wrap;">
+          <span class="flow-step">Repeated op</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Candidate</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Toolsmith</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Git branch</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Quarantine</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Tests + Scans</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Benchmark</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Shadow</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Canary</span><span class="flow-arrow">→</span>
+          <span class="flow-step">Approval</span>
+        </div>
+        <div class="box box-green" style="margin-top:1em; font-size:0.8em;">
+          Acceptance: 0 Critical/High security defects · 0 sandbox violations · quality CI ≥ −0.5 pp<br>
+          AND (cost −20% OR p95 latency −30% OR quality +2 pp with cost ≤ +10%)
+        </div>
+        <p class="small">Every malicious/permission-escalating candidate must be rejected. Rollback must be demonstrated.</p>
+      </section>
+
+      <!-- 13. EVOLUTION -->
+      <section>
+        <h2>Evolution (Controlled Mutation)</h2>
+        <p>Mutation classes: agent · prompt · tool · workflow · retrieval · model_route · policy · context_budget</p>
+        <div class="grid-3" style="margin-top:0.8em;">
+          <div class="card">
+            <h4>Efficiency</h4>
+            Quality Δ ≥ −0.5 pp (95% CI)<br>
+            AND cost reduction ≥ 10%
+          </div>
+          <div class="card">
+            <h4>Quality</h4>
+            Improvement ≥ 2 pp<br>
+            CI excludes zero<br>
+            Cost increase ≤ 10%
+          </div>
+          <div class="card">
+            <h4>Reliability</h4>
+            Statistically lower failure<br>
+            No material quality/cost regression
+          </div>
+        </div>
+        <div class="box box-purple" style="margin-top:1em; font-size:0.85em;">
+          Progression: recommendation → auto-experiment → human-approved shadow → automated low-risk shadow → low-risk canary → <strong>human production promotion</strong>
+        </div>
+        <p class="small danger" style="margin-top:0.6em;"><strong>Fully autonomous production promotion is explicitly outside v1.2.</strong></p>
+      </section>
+
+      <!-- 14. PHASES -->
+      <section>
+        <h2>Seven Hard-Gated Phases</h2>
+        <div class="phase-bar">
+          <span style="background:#06b6d4; flex:18;">Foundation 18</span>
+          <span style="background:#3b82f6; flex:16;">Reasoning 16</span>
+          <span style="background:#8b5cf6; flex:17;">Memory 17</span>
+          <span style="background:#a855f7; flex:19;">Reliability 19</span>
+          <span style="background:#d946ef; flex:22;">Actions 22</span>
+          <span style="background:#ec4899; flex:20;">Self-Ext 20</span>
+          <span style="background:#f43f5e; flex:24;">Evolution 24</span>
+        </div>
+        <p class="small">Most-likely total: <span class="metric" style="font-size:1.1em;">136</span> person-weeks (range 115–165). Effort, not calendar time.</p>
+        <table style="margin-top:0.8em;">
+          <thead><tr><th>Phase</th><th>Goal</th><th>Key Gate</th></tr></thead>
+          <tbody>
+            <tr><td>1 Foundation</td><td>Infra, tenancy, observability</td><td>0 lost workflows · 0 tenant leaks · restore drill</td></tr>
+            <tr><td>2 Reasoning</td><td>Accountable reasoning loop</td><td>≥85% golden success · ≤3% unsupported claims</td></tr>
+            <tr><td>3 Memory</td><td>Durable hybrid memory</td><td>Recall@20 ≥0.85 · nDCG ≥0.80</td></tr>
+            <tr><td>4 Reliability</td><td>Falsification + calibration</td><td>≤2% hallucination · Falsifier ≥90%</td></tr>
+            <tr><td>5 Actions</td><td>Safe external effects</td><td>0 unauthorized / 0 duplicate effects</td></tr>
+            <tr><td>6 Self-extension</td><td>Tool Factory</td><td>Security + quality + rollback proven</td></tr>
+            <tr><td>7 Evolution</td><td>Controlled improvement</td><td>Statistical gates · human promotion only</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 15. GATES & SLOs -->
+      <section>
+        <h2>Universal Gates & Production SLOs</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h4>Always Required</h4>
+            <ul style="font-size:0.85em;">
+              <li>Protected main · immutable image digests</li>
+              <li>0 unwaived Critical/High findings</li>
+              <li>0 cross-workspace leakage</li>
+              <li>0 secret exposure</li>
+              <li>100% Temporal replay</li>
+              <li>Tested staging rollback</li>
+              <li>Cost telemetry before paid exposure</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h4>Closed-Beta SLOs</h4>
+            <ul style="font-size:0.85em;">
+              <li>Gateway availability ≥ 99.9%</li>
+              <li>run-accept p95 ≤ 500 ms</li>
+              <li>interactive queue p95 ≤ 2 s</li>
+              <li>context compile p95 ≤ 1.5 s</li>
+              <li>workflow terminal success ≥ 99%</li>
+              <li>critical trace completeness ≥ 95%</li>
+              <li>artifact integrity 100%</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- 16. ECONOMICS -->
+      <section>
+        <h2>Unit Economics as Engineering Constraint</h2>
+        <div class="box" style="font-size:0.85em; text-align:center;">
+          \( COGS_{run} = C_{model} + C_{toolAPI} + C_{Temporal} + C_{EKS} + C_{sandbox} + C_{DB} + C_{S3} + C_{net} + C_{obs} \)
+        </div>
+        <div class="grid-2" style="margin-top:1em;">
+          <div class="card">
+            <h4>Targets</h4>
+            P50 contribution margin ≥ 75%<br>
+            P90 contribution margin ≥ 50%<br>
+            Synthetic profiles need ≥ 30% cost headroom
+          </div>
+          <div class="card">
+            <h4>Economic Router</h4>
+            Can choose economical model, reduce agents, use Spot, refuse expansion, or require overage — without violating safety or minimum quality.
+          </div>
+        </div>
+        <p class="small" style="margin-top:0.8em;">No plan may offer unbounded deep reasoning, frontier models, sandbox, or paid tools without metering or hard limits.</p>
+      </section>
+
+      <!-- 17. END-TO-END ACCEPTANCE -->
+      <section>
+        <h2>Production-Beta Acceptance Exercise</h2>
+        <p class="small">One successful end-to-end demonstration must include:</p>
+        <div style="font-size:0.65em; line-height:1.55; columns:2; column-gap:1.5em;">
+          Complex task → Run accepted → Temporal starts → Worker killed → Workflow survives → Context retrieves memory → Tenant isolation verified → Planner decomposes → Independent agents → Claims + evidence → Seeded false hypothesis → Falsifier catches it → Synthesis + calibration → Reversible action proposed → Human approval → Action executes → Duplicate delivery → One effect only → Sandbox runs → Forbidden path rejected → Memory/failure committed → Cost + lineage recorded → Tool/Mutation candidate → Quarantine → Eval → Shadow → Canary → Promotion → Rollback demonstrated → DB/artifact recovery drill
+        </div>
+        <div class="box" style="margin-top:1em; font-size:0.75em; border-color:var(--danger);">
+          <strong class="danger">Not accepted if</strong> it required manual DB edits, untracked kubectl, unversioned prompt/tool, Temporal bypass, shared AWS keys, Action Broker bypass, approval bypass, or any security waiver.
+        </div>
+      </section>
+
+      <!-- 18. KEY TAKEAWAYS -->
+      <section>
+        <h2>Key Takeaways</h2>
+        <div class="grid-2">
+          <div class="card">
+            <h4>What Continuum is</h4>
+            Persistent cognitive infrastructure that accumulates verified knowledge, evidence, failure experience, tools, and calibrated competence.
+          </div>
+          <div class="card">
+            <h4>What it refuses</h4>
+            Treating model output as evidence, silent history rewrite, or autonomous production self-modification.
+          </div>
+          <div class="card">
+            <h4>Fewer systems</h4>
+            Postgres = knowledge · S3 = bytes · Git = capability · Temporal = durable execution · Kubernetes = replaceable compute.
+          </div>
+          <div class="card">
+            <h4>v1.2 stance</h4>
+            Implementation-ready contracts, quantitative gates, economic accounting, and human control over promotion.
+          </div>
+        </div>
+      </section>
+
+      <!-- 19. CLOSING -->
+      <section class="center" data-background-gradient="linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%)">
+        <h2 style="color:#fff;">Continuum should accumulate verified knowledge, experience and executable capability</h2>
+        <p style="margin-top:1em; font-size:1.1em; color:var(--accent);">
+          without confusing plausibility with evidence<br>or change with improvement.
+        </p>
+        <p class="small" style="margin-top:2.5em;">
+          Documentation sources: Continuum Reference Architecture · Continuum v1.2 Implementation Specification & Phase-Gated Execution Plan
+        </p>
+        <p class="small" style="margin-top:1em; color:#64748b;">
+          Navigate with arrows · Overview with O · Escape to exit overview
+        </p>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/markdown/markdown.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/math/math.js"></script>
+  <script>
+    Reveal.initialize({
+      hash: true,
+      slideNumber: 'c/t',
+      showNotes: false,
+      transition: 'slide',
+      backgroundTransition: 'fade',
+      width: 1280,
+      height: 720,
+      margin: 0.08,
+      plugins: [ RevealNotes, RevealMarkdown, RevealHighlight, RevealMath.KaTeX ]
+    });
+  </script>
+</body>
+</html>

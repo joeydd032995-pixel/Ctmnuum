@@ -102,8 +102,10 @@ and the five Temporal server tests are not yet executed (see `FND-DB-001`,
 
 ## Suggested next steps (none taken)
 
-1. Commit the four source documents under `docs/source/` so provenance tags
-   resolve. *Needs your decision* — they are your documents.
+1. ~~Commit the four source documents under `docs/source/`~~ — done after this
+   review was written; see `docs/source/README.md`. The gaps above that said the
+   sources were absent from the repository are now resolved for provenance only;
+   the tags in `docs/spec/` have not been re-pointed at specific files.
 2. A tracing package that transcribes the Universal gates, Component gate matrix,
    suites, SLOs and Release definition into `requirements.json`, and each phase's
    numeric gates into `phases.json`, with the verifier rejecting a gate that
