@@ -1,0 +1,9 @@
+apiVersion: v2
+name: continuum-workers
+description: >-
+  Per-queue Temporal Activity worker pools for Continuum (FND-DEPLOY-001).
+  Floors and scale policies are checked against docs/implementation/temporal-policy.json
+  by scripts/verify_worker_pools.py. The image is a placeholder: no image is built yet.
+type: application
+version: 0.0.0
+appVersion: "0.0.0"

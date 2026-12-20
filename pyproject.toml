@@ -16,6 +16,8 @@ dev = [
   "ruff==0.15.8",
   "mypy==1.19.1",
   "pglast==8.4",
+  "pyyaml==6.0.3",
+  "types-pyyaml==6.0.12.20250915",
 ]
 
 [tool.continuum]
