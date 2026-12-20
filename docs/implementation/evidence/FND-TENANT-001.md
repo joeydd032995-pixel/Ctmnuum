@@ -115,6 +115,27 @@ Why the "accepts" are honest, each measured rather than assumed:
   That gate is `FND-DB-001`'s and remains PENDING there.
 - Connection pooling in a real service (a pooler that reuses a session) is not
   exercised; only transaction-local context reset is.
-- `FND-TENANT-G5` is **PENDING**: this was run locally. It becomes PASS only when
-  the CI job log shows these phases executing, quoted, per the repository rule
-  that a green check proves the job exited zero, not that assertions ran.
+- `FND-TENANT-G5` is **PASS** on the CI evidence below.
+
+## CI evidence (G5)
+
+Workflow "Derived Core Schema", job `verify-derived-schema` (both matrix legs),
+step "Verify tenant isolation (structural, behavioural, mutations)", PR #15 head
+`9b2e08e`, step conclusion `success`. Lines quoted from the job log:
+
+```
+tenant isolation, unmutated schema:
+  structural: PASS
+    STRUCTURAL OK: 23 tenant tables, one canonical policy each, RLS forced, helper fail-closed, no PUBLIC grants, no RLS-bypassing view
+  behavioural: PASS
+    BEHAVIOURAL tables OK: 23 tables, 184 checks (select/update/delete/insert/own-insert/missing/invalid)
+    BEHAVIOURAL workspaces root OK
+    BEHAVIOURAL context reset OK (after COMMIT and after ROLLBACK)
+mutations (20):
+  [caught as declared] ... (20 lines, none "NOT CAUGHT")
+tenant isolation verified and every mutation behaved as declared
+```
+
+The same log also holds `BEHAVIOURAL: memories exposed 2 row(s) with no workspace
+context ever set` and `BEHAVIOURAL: memories cross-tenant SELECT: C sees 1 row(s)
+of D...`. These are the expected failures of mutated schemas, not of the real one.

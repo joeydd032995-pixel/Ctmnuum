@@ -3,7 +3,7 @@
   "id": "FND-TENANT-001",
   "phase": "foundation",
   "title": "Complete tenant-isolation verification of the derived core schema (audit T-04)",
-  "status": "in_progress",
+  "status": "complete",
   "risk": "medium",
   "approval_required": false,
   "source_requirements": [
@@ -81,8 +81,12 @@
       "id": "FND-TENANT-G5",
       "description": "The verifier and its mutation harness run in CI against the pinned PostgreSQL 18 + pgvector image and the job log shows each phase's assertions executing.",
       "hard": true,
-      "status": "PENDING",
-      "evidence": []
+      "status": "PASS",
+      "evidence": [
+        {
+          "path": "docs/implementation/evidence/FND-TENANT-001.md"
+        }
+      ]
     }
   ],
   "blockers": [],
