@@ -1,0 +1,128 @@
+{
+  "schema_version": 1,
+  "description": "Every gate listed here was a hard gate when locked. The verifier fails if a listed gate is removed, softened (hard != true) or WAIVED. Adding gates needs no edit here; removing or softening one means editing this file in the same, reviewable diff (traceability audit T-03).",
+  "packages": {
+    "FND-ART-001": [
+      "FND-ART-G1",
+      "FND-ART-G2",
+      "FND-ART-G3"
+    ],
+    "FND-CICD-001": [
+      "FND-CICD-G1",
+      "FND-CICD-G2",
+      "FND-CICD-G3"
+    ],
+    "FND-CTRL-001": [
+      "FND-CTRL-G1",
+      "FND-CTRL-G2",
+      "FND-CTRL-G3",
+      "FND-CTRL-G4"
+    ],
+    "FND-CTRL-002": [
+      "FND-CTRL2-G1",
+      "FND-CTRL2-G2",
+      "FND-CTRL2-G3"
+    ],
+    "FND-DB-001": [
+      "FND-DB-G1",
+      "FND-DB-G2",
+      "FND-DB-G3",
+      "FND-DB-G4"
+    ],
+    "FND-DB-DOMAIN": [
+      "FND-DBD-G1",
+      "FND-DBD-G2",
+      "FND-DBD-G3"
+    ],
+    "FND-DEPLOY-001": [
+      "FND-DEPLOY-G1",
+      "FND-DEPLOY-G2",
+      "FND-DEPLOY-G3"
+    ],
+    "FND-DR-001": [
+      "FND-DR-G1",
+      "FND-DR-G2",
+      "FND-DR-G3"
+    ],
+    "FND-INFRA-001": [
+      "FND-INFRA-G1",
+      "FND-INFRA-G2",
+      "FND-INFRA-G3",
+      "FND-INFRA-G4"
+    ],
+    "FND-OTEL-001": [
+      "FND-OTEL-G1",
+      "FND-OTEL-G2",
+      "FND-OTEL-G3"
+    ],
+    "FND-REPO-001": [
+      "FND-REPO-G1",
+      "FND-REPO-G2",
+      "FND-REPO-G3"
+    ],
+    "FND-SPEC-001": [
+      "FND-SPEC-G1",
+      "FND-SPEC-G2",
+      "FND-SPEC-G3",
+      "FND-SPEC-G4"
+    ],
+    "FND-SPEC-002": [
+      "FND-SPEC2-G1",
+      "FND-SPEC2-G2",
+      "FND-SPEC2-G3"
+    ],
+    "FND-TEMP-001": [
+      "FND-TEMP-G1",
+      "FND-TEMP-G2",
+      "FND-TEMP-G3",
+      "FND-TEMP-G4"
+    ],
+    "FND-TEMP-002": [
+      "FND-TEMP2-G1",
+      "FND-TEMP2-G2",
+      "FND-TEMP2-G3"
+    ],
+    "FND-TEMP-003": [
+      "FND-TEMP3-G1",
+      "FND-TEMP3-G2",
+      "FND-TEMP3-G3",
+      "FND-TEMP3-G4",
+      "FND-TEMP3-G5",
+      "FND-TEMP3-G6"
+    ],
+    "FND-TENANT-001": [
+      "FND-TENANT-G1",
+      "FND-TENANT-G2",
+      "FND-TENANT-G3",
+      "FND-TENANT-G4",
+      "FND-TENANT-G5"
+    ],
+    "FND-UI-001": [
+      "FND-UI-G1",
+      "FND-UI-G2"
+    ]
+  },
+  "phases": {
+    "foundation": [
+      "PH-FND-G1"
+    ],
+    "persistent_reasoning": [
+      "PH-REASON-G1"
+    ],
+    "memory": [
+      "PH-MEM-G1"
+    ],
+    "reliability": [
+      "PH-REL-G1"
+    ],
+    "actions": [
+      "PH-ACT-G1"
+    ],
+    "self_extension": [
+      "PH-SELF-G1"
+    ],
+    "evolution": [
+      "PH-EVO-G1"
+    ]
+  }
+}

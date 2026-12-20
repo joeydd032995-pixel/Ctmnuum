@@ -532,6 +532,78 @@ class RepositoryContractTests(unittest.TestCase):
         )
         self.assertFalse(any("accepted while work packages are not complete" in e for e in errors))
 
+    def _edit_json(self, root: Path, rel: str, fn: object) -> None:
+        path = root / rel
+        data = json.loads(path.read_text(encoding="utf-8"))
+        fn(data)  # type: ignore[operator]
+        path.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+    def test_dropping_one_locked_gate_of_a_complete_package_is_rejected(self) -> None:
+        """T-03: FND-CTRL-001 keeps three gates, so the core verifier sees nothing wrong."""
+
+        def drop(root: Path) -> None:
+            self._edit_json(
+                root,
+                "docs/implementation/work-packages/FND-CTRL-001.json",
+                lambda d: d.update(acceptance_gates=d["acceptance_gates"][1:]),
+            )
+
+        errors = self._mutated_errors(drop)
+        self.assertTrue(any("locked hard gate" in e and "was removed" in e for e in errors), errors)
+
+    def test_softening_a_locked_gate_is_rejected(self) -> None:
+        """T-03 / audit P06: hard:false + WAIVED lets a package reach complete."""
+
+        def soften(root: Path) -> None:
+            def edit(d: dict) -> None:  # type: ignore[type-arg]
+                d["acceptance_gates"][0].update(hard=False, status="WAIVED", evidence=[])
+
+            self._edit_json(root, "docs/implementation/work-packages/FND-OTEL-001.json", edit)
+
+        errors = self._mutated_errors(soften)
+        self.assertTrue(any("softened or waived" in e for e in errors), errors)
+
+    def test_missing_gate_lock_is_an_error_not_a_silent_pass(self) -> None:
+        errors = self._mutated_errors(
+            lambda root: (root / "docs/implementation/gate-lock.json").unlink()
+        )
+        self.assertTrue(any("hard gates are unpinned" in e for e in errors), errors)
+
+    def test_complete_package_with_no_hard_gate_is_rejected_even_if_unlocked(self) -> None:
+        """Audit P08, isolated from the lock: clear the lock entry too."""
+
+        def strip(root: Path) -> None:
+            self._edit_package(root, "FND-UI-001", status="complete", acceptance_gates=[])
+            self._edit_json(
+                root,
+                "docs/implementation/gate-lock.json",
+                lambda d: d["packages"].pop("FND-UI-001"),
+            )
+
+        errors = self._mutated_errors(strip)
+        self.assertTrue(
+            any("FND-UI-001: complete with no hard acceptance gate" in e for e in errors), errors
+        )
+
+    def test_adding_a_gate_needs_no_lock_edit(self) -> None:
+        """Control: the lock must only pin what exists, not forbid stricter gates."""
+
+        def add(root: Path) -> None:
+            def edit(d: dict) -> None:  # type: ignore[type-arg]
+                d["acceptance_gates"].append(
+                    {
+                        "id": "FND-UI-GX",
+                        "description": "extra",
+                        "hard": True,
+                        "status": "PENDING",
+                        "evidence": [],
+                    }
+                )
+
+            self._edit_json(root, "docs/implementation/work-packages/FND-UI-001.json", edit)
+
+        self.assertEqual(self._mutated_errors(add), [])
+
 
 if __name__ == "__main__":
     unittest.main()

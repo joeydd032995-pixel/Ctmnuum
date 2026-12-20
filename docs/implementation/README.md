@@ -68,7 +68,7 @@ A package cannot be marked `complete` while its owning phase is inactive. An ope
 
 ## Acceptance gates
 
-Hard gates cannot be waived. A hard gate marked `PASS` must contain at least one evidence item. Evidence is one of:
+Hard gates cannot be waived. `gate-lock.json` pins every gate that was hard when locked: removing, softening or waiving a locked gate fails `verify`, so doing so means editing the lock in the same diff. A `complete` package or `accepted` phase needs at least one hard gate, and an `accepted` phase needs every package it owns `complete`. Adding a gate needs no lock edit. A hard gate marked `PASS` must contain at least one evidence item. Evidence is one of:
 
 ```json
 {"path": "tests/path/to/evidence.md"}
