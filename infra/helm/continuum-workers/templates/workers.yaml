@@ -1,0 +1,91 @@
+{{- /* One Deployment per pool, plus the scaler v1.2 names for that queue. */ -}}
+{{- range $pool := .Values.pools }}
+{{- $slug := trimPrefix "continuum." $pool.queue }}
+{{- if and (eq $pool.scaler "hpa") (eq (int $pool.minReplicas) 0) }}
+{{- fail (printf "pool %s: an HPA cannot scale to zero; use keda or a floor >= 1" $pool.queue) }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: continuum-worker-{{ $slug }}
+  labels:
+    app.kubernetes.io/name: continuum-worker
+    app.kubernetes.io/component: {{ $slug }}
+    continuum.io/task-queue: {{ $pool.queue }}
+spec:
+  replicas: {{ $pool.minReplicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: continuum-worker
+      app.kubernetes.io/component: {{ $slug }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: continuum-worker
+        app.kubernetes.io/component: {{ $slug }}
+        continuum.io/task-queue: {{ $pool.queue }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+          env:
+            - name: TEMPORAL_ADDRESS
+              value: {{ $.Values.temporal.address | quote }}
+            - name: TEMPORAL_NAMESPACE
+              value: {{ $.Values.temporal.namespace | quote }}
+            - name: TEMPORAL_TASK_QUEUE
+              value: {{ $pool.queue | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            limits: {cpu: "1", memory: 512Mi}
+{{- if eq $pool.scaler "hpa" }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: continuum-worker-{{ $slug }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: continuum-worker-{{ $slug }}
+  minReplicas: {{ $pool.minReplicas }}
+  maxReplicas: {{ $pool.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target: {type: Utilization, averageUtilization: 70}
+{{- else if eq $pool.scaler "keda" }}
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: continuum-worker-{{ $slug }}
+spec:
+  scaleTargetRef:
+    name: continuum-worker-{{ $slug }}
+  minReplicaCount: {{ $pool.minReplicas }}
+  maxReplicaCount: {{ $pool.maxReplicas }}
+  triggers:
+    - type: temporal
+      metadata:
+        endpoint: {{ $.Values.temporal.address | quote }}
+        namespace: {{ $.Values.temporal.namespace | quote }}
+        taskQueue: {{ $pool.queue | quote }}
+        targetQueueSize: {{ $.Values.keda.queueDepthThreshold | quote }}
+{{- else }}
+{{- fail (printf "pool %s: scaler must be hpa or keda, got %q" $pool.queue $pool.scaler) }}
+{{- end }}
+{{- end }}

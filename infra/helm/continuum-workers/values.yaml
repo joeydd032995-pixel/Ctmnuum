@@ -1,0 +1,58 @@
+# Provenance. Queue names, floors and scale policies are [V12] section 7.1 as carried in
+# docs/implementation/temporal-policy.json; the mapping "HPA -> HorizontalPodAutoscaler,
+# KEDA -> ScaledObject" is [DERIVED] from that table's "Scale policy" column.
+# `continuum.foundation` is the ADR-0011 extension [DECISION]. Nothing here is a v1.2 number
+# that v1.2 does not state: the sandbox hard maximum is NOT given, so that pool is deferred.
+#
+# NOT from v1.2, all [DECISION] pending ADR-0013 (Proposed): every `maxReplicas`, the
+# `continuum.foundation` floor of 1, the HPA CPU target (70%), the KEDA queue-depth threshold,
+# the container resources and the security context in templates/workers.yaml. v1.2 states a
+# maximum only for continuum.sandbox, and gives no number. These are placeholders so the
+# chart can render; scripts/verify_worker_pools.py reports them as open requirements.
+
+# Placeholder, not a decision: RFC 2606 ".invalid" can never resolve; no worker image exists yet.
+image:
+  repository: registry.invalid/continuum/worker
+  tag: "0.0.0"
+
+temporal:
+  address: "temporal-frontend.temporal.svc:7233"
+  namespace: "continuum"
+
+# One entry per pool. `scaler` is "hpa" or "keda".
+# minReplicas is the floor; for a queue v1.2 forbids scaling to zero it must be >= 1.
+pools:
+  - queue: continuum.control
+    scaler: hpa
+    minReplicas: 2
+    maxReplicas: 10
+  - queue: continuum.interactive
+    scaler: keda
+    minReplicas: 2
+    maxReplicas: 20
+  - queue: continuum.batch
+    scaler: keda
+    minReplicas: 0
+    maxReplicas: 20
+  - queue: continuum.actions
+    scaler: hpa
+    minReplicas: 2
+    maxReplicas: 10
+  - queue: continuum.foundation
+    scaler: hpa
+    minReplicas: 1
+    maxReplicas: 2
+
+# Pools that are intentionally not rendered, each with the reason. A deferral is not a pass:
+# scripts/verify_worker_pools.py reports every one as an open requirement.
+deferredPools:
+  - queue: continuum.gpu
+    reason: "v1.2 section 7.1: 'Disabled until configured'. Deferral is v1.2's own."
+  - queue: continuum.sandbox
+    reason: >-
+      v1.2 requires KEDA with a hard maximum but gives no number (OPEN-SANDBOX-MAX).
+      The maximum is not invented; the pool is rendered only once the owner supplies it.
+
+# Trigger for KEDA-scaled pools. `queueDepthThreshold` is the backlog per replica.
+keda:
+  queueDepthThreshold: "5"
