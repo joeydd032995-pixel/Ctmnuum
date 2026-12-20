@@ -47,8 +47,14 @@ spec:
             capabilities:
               drop: ["ALL"]
           resources:
-            requests: {cpu: 250m, memory: 256Mi}
-            limits: {cpu: "1", memory: 512Mi}
+            {{- toYaml (default $.Values.defaultResources $pool.resources) | nindent 12 }}
+          # The root filesystem is read-only; temporary storage is mounted explicitly (ADR-0013).
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
 {{- if eq $pool.scaler "hpa" }}
 ---
 apiVersion: autoscaling/v2
@@ -76,8 +82,15 @@ metadata:
 spec:
   scaleTargetRef:
     name: continuum-worker-{{ $slug }}
+  pollingInterval: {{ $.Values.keda.pollingIntervalSeconds }}
+  cooldownPeriod: {{ $.Values.keda.cooldownPeriodSeconds }}
   minReplicaCount: {{ $pool.minReplicas }}
   maxReplicaCount: {{ $pool.maxReplicas }}
+  {{- with $pool.fallback }}
+  fallback:
+    failureThreshold: {{ .failureThreshold }}
+    replicas: {{ .replicas }}
+  {{- end }}
   triggers:
     - type: temporal
       metadata:
@@ -87,6 +100,9 @@ spec:
         # KEDA defaults to "workflow"; these are Activity worker pools (FND-DEPLOY-G2).
         queueTypes: "activity"
         targetQueueSize: {{ $.Values.keda.queueDepthThreshold | quote }}
+        {{- with $pool.activationQueueSize }}
+        activationTargetQueueSize: {{ . | quote }}
+        {{- end }}
 {{- else }}
 {{- fail (printf "pool %s: scaler must be hpa or keda, got %q" $pool.queue $pool.scaler) }}
 {{- end }}

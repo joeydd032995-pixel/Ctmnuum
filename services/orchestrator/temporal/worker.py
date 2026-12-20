@@ -52,18 +52,17 @@ def build_worker_deployment(
 
 
 def unresolved_scaling_requirements(deployment: WorkerDeployment) -> tuple[str, ...]:
-    """Scaling requirements v1.2 states but gives no value for.
+    """Scaling requirements v1.2 states for which the deployment carries no value.
 
     v1.2 requires `continuum.sandbox` to carry a "hard maximum" and states no
-    number. Inventing one here would present a guess as recovered text, so the
-    requirement is surfaced instead: a deployment that has not been given a
-    maximum reports it, and the Helm/KEDA package that owns the number
-    (FND-DEPLOY-001) must close it.
+    number. ADR-0013 (Accepted) supplies a provisional 2, so a deployment built
+    from `V12_QUEUES` reports nothing. A spec that requires a maximum and lacks one
+    is still reported rather than silently accepted.
     """
     return tuple(
         f"{spec.name}: hard maximum is required by v1.2 and has no value"
         for spec in deployment.scaling
-        if spec.hard_maximum_required
+        if spec.hard_maximum_required and spec.hard_maximum is None
     )
 
 

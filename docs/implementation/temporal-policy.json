@@ -10,9 +10,12 @@
       "scale_policy": "HPA / Worker Controller",
       "scale_to_zero_forbidden": false,
       "hard_maximum_required": false,
+      "hard_maximum": null,
       "enabled": true,
       "provenance": "V12",
-      "deployment": {"disposition": "covered"}
+      "deployment": {
+        "disposition": "covered"
+      }
     },
     {
       "name": "continuum.interactive",
@@ -21,9 +24,12 @@
       "scale_policy": "KEDA + Worker Controller",
       "scale_to_zero_forbidden": false,
       "hard_maximum_required": false,
+      "hard_maximum": null,
       "enabled": true,
       "provenance": "V12",
-      "deployment": {"disposition": "covered"}
+      "deployment": {
+        "disposition": "covered"
+      }
     },
     {
       "name": "continuum.batch",
@@ -32,9 +38,12 @@
       "scale_policy": "KEDA scale-to-zero",
       "scale_to_zero_forbidden": false,
       "hard_maximum_required": false,
+      "hard_maximum": null,
       "enabled": true,
       "provenance": "V12",
-      "deployment": {"disposition": "covered"}
+      "deployment": {
+        "disposition": "covered"
+      }
     },
     {
       "name": "continuum.actions",
@@ -43,9 +52,12 @@
       "scale_policy": "HPA; no scale-to-zero",
       "scale_to_zero_forbidden": true,
       "hard_maximum_required": false,
+      "hard_maximum": null,
       "enabled": true,
       "provenance": "V12",
-      "deployment": {"disposition": "covered"}
+      "deployment": {
+        "disposition": "covered"
+      }
     },
     {
       "name": "continuum.sandbox",
@@ -54,9 +66,13 @@
       "scale_policy": "KEDA with hard maximum",
       "scale_to_zero_forbidden": false,
       "hard_maximum_required": true,
+      "hard_maximum": 2,
+      "hard_maximum_provenance": "DECISION: v1.2 section 7.1 requires a hard maximum and states no number. 2 is a provisional operating value approved by ADR-0013 (Accepted); not load-validated and not v1.2 text.",
       "enabled": true,
       "provenance": "V12",
-      "deployment": {"disposition": "covered"}
+      "deployment": {
+        "disposition": "covered"
+      }
     },
     {
       "name": "continuum.gpu",
@@ -65,6 +81,7 @@
       "scale_policy": "Disabled until configured",
       "scale_to_zero_forbidden": false,
       "hard_maximum_required": false,
+      "hard_maximum": null,
       "enabled": false,
       "provenance": "V12",
       "deployment": {
@@ -80,7 +97,9 @@
       "classification": "approved_extension",
       "decision": "ADR-0011",
       "reason": "Not named by v1.2. The Foundation workflow, its recorded replay history and every Temporal test run on it, so removing it would invalidate recorded histories. Kept as a Foundation-phase extension approved by ADR-0011 (Accepted 2026-12-20); not presented as v1.2 behaviour.",
-      "deployment": {"disposition": "covered"}
+      "deployment": {
+        "disposition": "covered"
+      }
     },
     {
       "name": "continuum.standard",
@@ -145,13 +164,6 @@
   },
   "open_items": [
     {
-      "id": "OPEN-SANDBOX-MAX",
-      "queue": "continuum.sandbox",
-      "statement": "v1.2 requires a hard maximum and states no number. No value is encoded; inventing one would present a guess as recovered text.",
-      "owner": "FND-DEPLOY-001",
-      "acceptance": "A KEDA configuration carries a numeric maximum for continuum.sandbox, with the number approved by an ADR."
-    },
-    {
       "id": "OPEN-FAIRNESS-KEY",
       "statement": "The fairness key is not implemented. v1.2 does not say whether the base32 text is upper or lower case, and fair scheduling is not a Foundation deliverable.",
       "owner": "unassigned",
@@ -159,9 +171,41 @@
     },
     {
       "id": "OPEN-WORKER-POOLS",
-      "statement": "The deployment declares queue coverage. No per-queue worker pool runs and infra/helm, infra/kubernetes and infra/temporal are empty, so whether workers actually poll these queues is not yet verified.",
+      "statement": "The Helm chart renders a worker pool for every enabled queue (infra/helm/continuum-workers, checked by scripts/verify_worker_pools.py), but nothing is applied to a cluster, so whether workers actually poll these queues is not yet verified.",
       "owner": "FND-DEPLOY-001",
       "acceptance": "Rendered Helm/KEDA output, validated against this manifest, shows a worker pool per covered queue with the minimums above."
     }
-  ]
+  ],
+  "closed_items": [
+    {
+      "id": "OPEN-SANDBOX-MAX",
+      "queue": "continuum.sandbox",
+      "closed_by": "ADR-0013 (Accepted)",
+      "resolution": "Hard maximum 2 recorded in this manifest, services/orchestrator/temporal/policies.py, infra/helm/continuum-workers and their tests. Provisional: changing it needs a subsequent ADR backed by measured evidence. This does not resolve SRC-003."
+    }
+  ],
+  "v12_deployment_example": {
+    "source": "v1.2 report, Kubernetes manifests: 'Interactive worker' Deployment and 'KEDA' ScaledObject (docs/source/continuum-v1.2-implementation-specification-report.md). [V12] values stated for continuum.interactive only.",
+    "queue": "continuum.interactive",
+    "max_replicas": 50,
+    "polling_interval_seconds": 15,
+    "cooldown_period_seconds": 60,
+    "queue_types": "activity",
+    "target_queue_size": 5,
+    "activation_target_queue_size": 1,
+    "fallback": {
+      "failure_threshold": 3,
+      "replicas": 4
+    },
+    "resources": {
+      "requests": {
+        "cpu": "500m",
+        "memory": "1Gi"
+      },
+      "limits": {
+        "cpu": "4",
+        "memory": "4Gi"
+      }
+    }
+  }
 }

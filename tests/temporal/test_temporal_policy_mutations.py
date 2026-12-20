@@ -87,8 +87,8 @@ MUTATIONS: list[tuple[str, str, str, str, str]] = [
     (
         "drop the sandbox hard-maximum requirement",
         POLICIES,
-        '"KEDA with hard maximum", False, True, True)',
-        '"KEDA with hard maximum", False, False, True)',
+        '"KEDA with hard maximum", False, True, True, 2)',
+        '"KEDA with hard maximum", False, False, True, 2)',
         "continuum.sandbox.hard_maximum_required",
     ),
     (
@@ -155,11 +155,26 @@ MUTATIONS: list[tuple[str, str, str, str, str]] = [
         "continuum.foundation is undocumented",
     ),
     (
-        "open item for the sandbox maximum is deleted",
+        "sandbox hard maximum removed from the code",
+        POLICIES,
+        '"KEDA with hard maximum", False, True, True, 2)',
+        '"KEDA with hard maximum", False, True, True)',
+        "continuum.sandbox.hard_maximum: code has None",
+    ),
+    (
+        "sandbox hard maximum changed in the code",
+        POLICIES,
+        '"KEDA with hard maximum", False, True, True, 2)',
+        '"KEDA with hard maximum", False, True, True, 3)',
+        "continuum.sandbox.hard_maximum: code has 3",
+    ),
+    (
+        "a stale open item for the sandbox maximum is put back",
         MANIFEST,
-        '"queue": "continuum.sandbox",',
-        '"queue": "continuum.nothing",',
-        "unresolved scaling requirements",
+        '"open_items": [',
+        '"open_items": [{"id": "X", "queue": "continuum.sandbox", "statement": "s", '
+        '"owner": "o", "acceptance": "a"},',
+        "an unrecorded gap or a stale open item",
     ),
 ]
 

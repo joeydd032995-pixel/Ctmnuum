@@ -58,8 +58,29 @@ def _shadow_queue(v: dict[str, Any]) -> None:
     )
 
 
-def _sandbox_silent(v: dict[str, Any]) -> None:
-    v["deferredPools"] = [d for d in v["deferredPools"] if d["queue"] != "continuum.sandbox"]
+def _drop_sandbox(v: dict[str, Any]) -> None:
+    v["pools"] = [p for p in v["pools"] if p["queue"] != "continuum.sandbox"]
+
+
+def _sandbox_max_three(v: dict[str, Any]) -> None:
+    _pool(v, "continuum.sandbox")["maxReplicas"] = 3
+
+
+def _sandbox_on_hpa(v: dict[str, Any]) -> None:
+    pool = _pool(v, "continuum.sandbox")
+    pool["scaler"], pool["minReplicas"] = "hpa", 1
+
+
+def _interactive_max_twenty(v: dict[str, Any]) -> None:
+    _pool(v, "continuum.interactive")["maxReplicas"] = 20
+
+
+def _interactive_default_resources(v: dict[str, Any]) -> None:
+    del _pool(v, "continuum.interactive")["resources"]
+
+
+def _polling_thirty(v: dict[str, Any]) -> None:
+    v["keda"]["pollingIntervalSeconds"] = 30
 
 
 def _interactive_to_hpa(v: dict[str, Any]) -> None:
@@ -90,9 +111,34 @@ MUTATIONS: list[tuple[str, Mutator, str]] = [
     ("render the disabled gpu queue", _render_gpu, "continuum.gpu: disabled in the manifest"),
     ("unclassified queue", _shadow_queue, "continuum.shadow: pool for a queue the manifest"),
     (
-        "sandbox neither rendered nor deferred",
-        _sandbox_silent,
+        "sandbox pool dropped without a recorded deferral",
+        _drop_sandbox,
         "continuum.sandbox: enabled but has no pool and no reasoned deferral",
+    ),
+    (
+        "sandbox maximum changed from the recorded 2",
+        _sandbox_max_three,
+        "continuum.sandbox: maximum 3 departs from the recorded hard maximum 2",
+    ),
+    (
+        "sandbox moved to an HPA",
+        _sandbox_on_hpa,
+        "continuum.sandbox: a hard maximum needs a KEDA ScaledObject",
+    ),
+    (
+        "interactive maximum lowered from v1.2's 50",
+        _interactive_max_twenty,
+        "continuum.interactive: maximum 20 departs from v1.2's 50",
+    ),
+    (
+        "interactive loses its v1.2 resources",
+        _interactive_default_resources,
+        "continuum.interactive: container resources depart from v1.2",
+    ),
+    (
+        "KEDA polling interval changed",
+        _polling_thirty,
+        "KEDA pollingInterval is 30",
     ),
     (
         "control maximum below its floor",
@@ -157,15 +203,40 @@ class WorkerPoolMutationTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("SRC-003 is NOT resolved", proc.stdout)
 
-    def test_workflow_queue_type_on_an_activity_pool_is_rejected(self) -> None:
+    def _template_mutation(self, old: str, new: str, diagnostics: tuple[str, ...]) -> None:
         path = self.tmp / "infra/helm/continuum-workers/templates/workers.yaml"
         text = path.read_text()
-        self.assertIn('queueTypes: "activity"', text)
-        path.write_text(text.replace('queueTypes: "activity"', 'queueTypes: "workflow"'))
+        self.assertIn(old, text)
+        path.write_text(text.replace(old, new))
         proc = self.run_verifier()
         self.assertEqual(proc.returncode, 1, proc.stderr)
-        self.assertIn("continuum.interactive: KEDA queueTypes is 'workflow'", proc.stderr)
-        self.assertIn("continuum.batch: KEDA queueTypes is 'workflow'", proc.stderr)
+        for diagnostic in diagnostics:
+            self.assertIn(diagnostic, proc.stderr)
+
+    def test_workflow_queue_type_on_an_activity_pool_is_rejected(self) -> None:
+        self._template_mutation(
+            'queueTypes: "activity"',
+            'queueTypes: "workflow"',
+            (
+                "continuum.interactive: KEDA queueTypes is 'workflow'",
+                "continuum.batch: KEDA queueTypes is 'workflow'",
+                "continuum.sandbox: KEDA queueTypes is 'workflow'",
+            ),
+        )
+
+    def test_a_writable_root_filesystem_is_rejected(self) -> None:
+        self._template_mutation(
+            "readOnlyRootFilesystem: true",
+            "readOnlyRootFilesystem: false",
+            ("continuum.control: security control missing: readOnlyRootFilesystem",),
+        )
+
+    def test_dropping_the_tmp_mount_is_rejected(self) -> None:
+        self._template_mutation(
+            "mountPath: /tmp",
+            "mountPath: /var/tmp",
+            ("read-only root filesystem without an explicit /tmp mount",),
+        )
 
     def test_every_mutation_is_rejected_for_its_own_reason(self) -> None:
         before = _digest(ROOT)

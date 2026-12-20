@@ -200,8 +200,17 @@ class TaskQueueSpec:
     scale_to_zero_forbidden: bool
     hard_maximum_required: bool
     enabled: bool
+    # [DECISION] ADR-0013 (Accepted): v1.2 requires a hard maximum for continuum.sandbox and
+    # states no number; the owner approved 2 as a provisional operating value. Provisional
+    # means a later ADR backed by measured evidence may change it; it is not a capacity claim.
+    hard_maximum: int | None = None
 
     def __post_init__(self) -> None:
+        if self.hard_maximum is not None and self.hard_maximum < max(1, self.min_workers):
+            raise ValueError(
+                f"{self.name}: hard_maximum={self.hard_maximum} is below the floor "
+                f"({max(1, self.min_workers)}); a ceiling under the floor can never be reached"
+            )
         if not self.name.startswith("continuum."):
             raise ValueError(f"queue name {self.name!r} must be in the continuum.* namespace")
         if self.min_workers < 0:
@@ -223,7 +232,7 @@ V12_QUEUES: tuple[TaskQueueSpec, ...] = (
     TaskQueueSpec("continuum.interactive", 2, "KEDA + Worker Controller", False, False, True),
     TaskQueueSpec("continuum.batch", 0, "KEDA scale-to-zero", False, False, True),
     TaskQueueSpec("continuum.actions", 2, "HPA; no scale-to-zero", True, False, True),
-    TaskQueueSpec("continuum.sandbox", 0, "KEDA with hard maximum", False, True, True),
+    TaskQueueSpec("continuum.sandbox", 0, "KEDA with hard maximum", False, True, True, 2),
     # v1.2: "Disabled until configured". Not a Continuum decision to omit it.
     TaskQueueSpec("continuum.gpu", 0, "Disabled until configured", False, False, False),
 )

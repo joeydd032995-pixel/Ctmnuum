@@ -17,8 +17,8 @@ work could start. It is recorded here rather than hidden.
 
 Pools rendered: control (HPA, floor 2), interactive (KEDA, floor 2), batch (KEDA, floor 0),
 actions (HPA, floor 2, no zero), foundation (HPA, floor 1; ADR-0011 extension).
-Not rendered, with reasons the verifier prints: `continuum.gpu` (v1.2: disabled until configured)
-and `continuum.sandbox` (v1.2 requires a hard maximum and gives no number, `OPEN-SANDBOX-MAX`).
+Not rendered: `continuum.gpu` (v1.2: disabled until configured). `continuum.sandbox` was not rendered in
+the first version; see the ADR-0013 amendment section below.
 
 ## Verified by executing (local, Helm v3.18.4, kubeconform v0.7.0)
 
@@ -64,3 +64,18 @@ placeholders pending ADR-0013, and nothing is applied to a cluster.
 | P2: maximum below the floor passed | Kubernetes rejects `maxReplicas < minReplicas` | Verifier compares maximum to floor; new mutation `maxReplicas: 1` on control |
 
 Sabotage: with the three new checks disabled, exactly those three cases failed; restored, the suite passed.
+
+## ADR-0013 amendment applied (2026-12-20)
+
+Owner accepted ADR-0013 with provisional values. Changes: sandbox pool renders with hard maximum 2
+(KEDA, floor 0) and `OPEN-SANDBOX-MAX` moves to `closed_items`; the hard maximum is a field of
+`TaskQueueSpec`, the manifest and the chart, cross-checked by both verifiers; foundation maximum 10;
+KEDA polling 15 s and cooldown 60 s; mandatory security controls and an explicit `/tmp` mount are
+asserted by the verifier; interactive keeps the values v1.2 states (maximum 50, activation 1,
+fallback, resources). The first chart used 20 and default resources for interactive: a defect,
+corrected here.
+
+Sabotage: with the new worker-pool checks disabled, 7 mutation cases failed; restored, all passed.
+
+Still open: `SRC-003` (nothing applied to a cluster), `FND-DEPLOY-G1`-`G3`, and the meaning of the
+table's "CPU" and "Memory" pools (not applied). Gate statuses are unchanged.
