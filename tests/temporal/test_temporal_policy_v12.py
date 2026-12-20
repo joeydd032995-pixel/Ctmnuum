@@ -9,6 +9,7 @@ section 7.1; the priority key *names* are [DERIVED].
 
 from __future__ import annotations
 
+import dataclasses
 import inspect
 import unittest
 
@@ -25,7 +26,7 @@ from services.orchestrator.temporal.policies import (
     TaskQueueSpec,
 )
 
-# (name, min_workers, scale_policy, scale_to_zero_forbidden, hard_maximum_required, enabled)
+# (min_workers, scale_policy, scale_to_zero_forbidden, hard_maximum_required, enabled)
 V12_TABLE = {
     "continuum.control": (2, "HPA / Worker Controller", False, False, True),
     "continuum.interactive": (2, "KEDA + Worker Controller", False, False, True),
@@ -158,11 +159,25 @@ class WorkerCoverageTests(unittest.TestCase):
         self.assertEqual(scaling["continuum.control"].min_workers, 2)
         self.assertTrue(scaling["continuum.sandbox"].hard_maximum_required)
 
-    def test_the_sandbox_maximum_is_reported_unresolved_not_invented(self) -> None:
+    def test_the_sandbox_hard_maximum_is_the_adr_0013_provisional_value(self) -> None:
+        scaling = {s.name: s for s in self.deployment.scaling}
+        self.assertEqual(scaling["continuum.sandbox"].hard_maximum, 2)
+        self.assertEqual(deployment_module.unresolved_scaling_requirements(self.deployment), ())
+        for name, spec in scaling.items():
+            if name != "continuum.sandbox":
+                self.assertIsNone(spec.hard_maximum, name)
+
+    def test_a_required_maximum_without_a_value_is_still_reported(self) -> None:
+        bare = TaskQueueSpec("continuum.sandbox", 0, "KEDA with hard maximum", False, True, True)
+        deployment = dataclasses.replace(self.deployment, scaling=(bare,))
         self.assertEqual(
-            deployment_module.unresolved_scaling_requirements(self.deployment),
+            deployment_module.unresolved_scaling_requirements(deployment),
             ("continuum.sandbox: hard maximum is required by v1.2 and has no value",),
         )
+
+    def test_a_maximum_below_the_floor_cannot_be_constructed(self) -> None:
+        with self.assertRaises(ValueError):
+            TaskQueueSpec("continuum.actions", 2, "HPA; no scale-to-zero", True, False, True, 1)
 
 
 if __name__ == "__main__":

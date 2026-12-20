@@ -44,6 +44,7 @@ QUEUE_KEYS = (
     "scale_policy",
     "scale_to_zero_forbidden",
     "hard_maximum_required",
+    "hard_maximum",
     "enabled",
     "provenance",
     "deployment",
@@ -105,6 +106,13 @@ def _manifest_shape_errors(manifest: dict[str, Any]) -> list[str]:
             "decision"
         ):
             errors.append(f"manifest extension {name!r}: {classification} must cite an ADR")
+    for entry in manifest["queues"]:
+        if entry["hard_maximum_required"] and not isinstance(entry["hard_maximum"], int):
+            errors.append(f"manifest queue {entry['name']}: a required hard maximum has no value")
+        if not entry["hard_maximum_required"] and entry["hard_maximum"] is not None:
+            errors.append(
+                f"manifest queue {entry['name']}: carries a maximum v1.2 does not require"
+            )
     for item in manifest["open_items"]:
         for key in ("id", "statement", "owner", "acceptance"):
             if not item.get(key):
@@ -191,6 +199,7 @@ def _code_errors(manifest: dict[str, Any], root: Path) -> tuple[list[str], list[
             "scale_policy",
             "scale_to_zero_forbidden",
             "hard_maximum_required",
+            "hard_maximum",
             "enabled",
         ):
             if getattr(spec, key) != entry[key]:

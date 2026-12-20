@@ -24,7 +24,7 @@
     },
     {
       "id": "SRC-003",
-      "description": "F-08. The worker-deployment test asserted coverage of one queue, continuum.foundation, which v1.2 does not name, so nothing checked that a deployment covers the queues v1.2 requires or carries their scaling constraints (continuum.actions min 2 and no scale-to-zero; continuum.sandbox hard maximum). Issue #14 had not been re-measured; FND-TEMP-003 measured it. REMAINS OPEN because coverage is only declared: no per-queue worker pool runs and infra/helm, infra/kubernetes and infra/temporal are empty (manifest open item OPEN-WORKER-POOLS), and the sandbox hard-maximum number is unspecified by v1.2 (OPEN-SANDBOX-MAX). Resolve when FND-DEPLOY-001 shows rendered worker pools matching the manifest.",
+      "description": "F-08. The worker-deployment test asserted coverage of one queue, continuum.foundation, which v1.2 does not name, so nothing checked that a deployment covers the queues v1.2 requires or carries their scaling constraints (continuum.actions min 2 and no scale-to-zero; continuum.sandbox hard maximum). Issue #14 had not been re-measured; FND-TEMP-003 measured it. REMAINS OPEN because nothing is applied to a cluster: the Helm chart in infra/helm/continuum-workers renders a pool for every enabled queue and is verified against the manifest, but no worker runs and FND-DEPLOY-001's gates are PENDING (manifest open item OPEN-WORKER-POOLS). OPEN-SANDBOX-MAX is closed by ADR-0013 (Accepted): a provisional hard maximum of 2, not load-validated. Resolve when FND-DEPLOY-001 shows rendered worker pools matching the manifest.",
       "status": "open",
       "severity": "high",
       "blocks": [
