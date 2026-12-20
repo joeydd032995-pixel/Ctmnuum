@@ -66,6 +66,15 @@ def _interactive_to_hpa(v: dict[str, Any]) -> None:
     _pool(v, "continuum.interactive")["scaler"] = "hpa"
 
 
+def _control_max_below_floor(v: dict[str, Any]) -> None:
+    _pool(v, "continuum.control")["maxReplicas"] = 1
+
+
+def _defer_interactive(v: dict[str, Any]) -> None:
+    v["pools"] = [p for p in v["pools"] if p["queue"] != "continuum.interactive"]
+    v["deferredPools"].append({"queue": "continuum.interactive", "reason": "because I said so"})
+
+
 MUTATIONS: list[tuple[str, Mutator, str]] = [
     ("remove the actions pool", _drop_actions, "continuum.actions: enabled but has no pool"),
     (
@@ -84,6 +93,16 @@ MUTATIONS: list[tuple[str, Mutator, str]] = [
         "sandbox neither rendered nor deferred",
         _sandbox_silent,
         "continuum.sandbox: enabled but has no pool and no reasoned deferral",
+    ),
+    (
+        "control maximum below its floor",
+        _control_max_below_floor,
+        "continuum.control: maximum 1 is below the floor 2",
+    ),
+    (
+        "required pool dropped behind a made-up deferral",
+        _defer_interactive,
+        "continuum.interactive: deferral is not recorded in the manifest",
     ),
     (
         "interactive on HPA instead of KEDA",
@@ -137,6 +156,16 @@ class WorkerPoolMutationTests(unittest.TestCase):
         proc = self.run_verifier()
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("SRC-003 is NOT resolved", proc.stdout)
+
+    def test_workflow_queue_type_on_an_activity_pool_is_rejected(self) -> None:
+        path = self.tmp / "infra/helm/continuum-workers/templates/workers.yaml"
+        text = path.read_text()
+        self.assertIn('queueTypes: "activity"', text)
+        path.write_text(text.replace('queueTypes: "activity"', 'queueTypes: "workflow"'))
+        proc = self.run_verifier()
+        self.assertEqual(proc.returncode, 1, proc.stderr)
+        self.assertIn("continuum.interactive: KEDA queueTypes is 'workflow'", proc.stderr)
+        self.assertIn("continuum.batch: KEDA queueTypes is 'workflow'", proc.stderr)
 
     def test_every_mutation_is_rejected_for_its_own_reason(self) -> None:
         before = _digest(ROOT)

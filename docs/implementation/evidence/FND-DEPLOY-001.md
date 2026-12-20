@@ -11,7 +11,7 @@ work could start. It is recorded here rather than hidden.
 |---|---|
 | Chart: one Deployment plus HPA or ScaledObject per pool | `infra/helm/continuum-workers/` |
 | Verifier: renders the chart, compares to `temporal-policy.json` | `scripts/verify_worker_pools.py` |
-| Mutation tests (7 corruptions + control) | `tests/unit/test_worker_pool_mutations.py` |
+| Mutation tests (9 values corruptions, 1 template corruption, + control) | `tests/unit/test_worker_pool_mutations.py` |
 | CI job | `.github/workflows/foundation-deploy.yml` |
 | Placeholders awaiting an ADR | `docs/adr/0013-worker-pool-placeholders-not-stated-by-v12.md` (Proposed) |
 
@@ -54,3 +54,13 @@ placeholders pending ADR-0013, and nothing is applied to a cluster.
 - `OPEN-SANDBOX-MAX`: owner to supply the hard maximum.
 - ADR-0013: owner to accept, amend or reject the placeholders.
 - No worker image exists; the chart's image is `registry.invalid/...` and cannot pull.
+
+## Review findings fixed (Codex, head `b4d151d`)
+
+| Finding | Verified how | Fix |
+|---|---|---|
+| P1: KEDA `queueTypes` defaults to `workflow`; these are Activity pools | KEDA temporal scaler docs: "`queueTypes` ... (Default: `workflow`)" | `queueTypes: "activity"` in the ScaledObject; verifier rejects anything else |
+| P2: any reasoned deferral was accepted for an enabled queue | Reproduced by reading the branch; new mutation drops `continuum.interactive` behind a made-up reason | Deferral allowed only where the manifest records one (disposition `deferred` or an open item naming the queue) |
+| P2: maximum below the floor passed | Kubernetes rejects `maxReplicas < minReplicas` | Verifier compares maximum to floor; new mutation `maxReplicas: 1` on control |
+
+Sabotage: with the three new checks disabled, exactly those three cases failed; restored, the suite passed.

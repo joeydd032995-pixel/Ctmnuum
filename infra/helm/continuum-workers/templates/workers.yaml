@@ -84,6 +84,8 @@ spec:
         endpoint: {{ $.Values.temporal.address | quote }}
         namespace: {{ $.Values.temporal.namespace | quote }}
         taskQueue: {{ $pool.queue | quote }}
+        # KEDA defaults to "workflow"; these are Activity worker pools (FND-DEPLOY-G2).
+        queueTypes: "activity"
         targetQueueSize: {{ $.Values.keda.queueDepthThreshold | quote }}
 {{- else }}
 {{- fail (printf "pool %s: scaler must be hpa or keda, got %q" $pool.queue $pool.scaler) }}

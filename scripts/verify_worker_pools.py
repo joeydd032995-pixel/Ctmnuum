@@ -81,6 +81,12 @@ def verify(root: Path, helm: str) -> tuple[list[str], list[str]]:
             scalers[target] = doc
 
     deferred = {d["queue"]: d for d in values.get("deferredPools", [])}
+    # A deferral is allowed only where the manifest itself records one: a queue whose
+    # deployment disposition is "deferred", or one named by an open item. Anything else would
+    # let a required pool be dropped by writing a reason.
+    allowed_deferrals = {
+        q["name"] for q in manifest["queues"] if q["deployment"]["disposition"] == "deferred"
+    } | {item["queue"] for item in manifest.get("open_items", []) if "queue" in item}
     known: dict[str, dict[str, Any]] = {}
     for q in manifest["queues"]:
         known[q["name"]] = q
@@ -104,6 +110,11 @@ def verify(root: Path, helm: str) -> tuple[list[str], list[str]]:
             note = deferred.get(name)
             if note is None or not str(note.get("reason", "")).strip():
                 errors.append(f"{name}: enabled but has no pool and no reasoned deferral")
+            elif name not in allowed_deferrals:
+                errors.append(
+                    f"{name}: deferral is not recorded in the manifest "
+                    "(deferred disposition or open item)"
+                )
             continue
         scaler = scalers.get(dep["metadata"]["name"])
         if scaler is None:
@@ -111,6 +122,16 @@ def verify(root: Path, helm: str) -> tuple[list[str], list[str]]:
             continue
         is_keda = scaler["kind"] == "ScaledObject"
         floor = scaler["spec"]["minReplicaCount" if is_keda else "minReplicas"]
+        ceiling = scaler["spec"]["maxReplicaCount" if is_keda else "maxReplicas"]
+        if ceiling < floor:
+            errors.append(f"{name}: maximum {ceiling} is below the floor {floor}")
+        if is_keda:
+            trigger = scaler["spec"]["triggers"][0]["metadata"]
+            if trigger.get("queueTypes") != "activity":
+                errors.append(
+                    f"{name}: KEDA queueTypes is {trigger.get('queueTypes')!r}; "
+                    "Activity worker pools need 'activity'"
+                )
         policy = q["scale_policy"]
         if policy is not None and ("KEDA" in policy) != is_keda:
             errors.append(f"{name}: manifest policy {policy!r} but rendered {scaler['kind']}")
