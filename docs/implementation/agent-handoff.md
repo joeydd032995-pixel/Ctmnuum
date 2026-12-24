@@ -7,7 +7,7 @@ Coordination state for the three agents. The registry (`work-packages/`,
 ```json
 {
   "schema_version": 1,
-  "main": "e5da43e",
+  "main": "173495f",
   "phase": "foundation",
   "verify": "PASS",
   "roles": {"orchestrator": "Ember", "implementation": "Claude", "verification": "Cursor"},

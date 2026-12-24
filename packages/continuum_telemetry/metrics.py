@@ -37,6 +37,17 @@ REQUIRED_METRICS: tuple[tuple[str, str], ...] = (
 FORBIDDEN_DIMENSIONS: frozenset[str] = frozenset({"run_id", "user_id", "run.id", "user.id"})
 
 
+def _compact_dimension(key: str) -> str:
+    return "".join(ch for ch in key.lower() if ch.isalnum())
+
+
+def is_identity_dimension(key: str) -> bool:
+    """True for run/user identity keys, including camelCase and dotted aliases."""
+
+    compact = _compact_dimension(key)
+    return compact.endswith("runid") or compact.endswith("userid")
+
+
 class MetricDimensionError(ValueError):
     """Raised when a metric is recorded with a forbidden dimension."""
 
@@ -51,7 +62,11 @@ class ExportedMetric:
 
 def _clean_dimensions(dimensions: Mapping[str, str] | None) -> dict[str, str]:
     cleaned = dict(dimensions or {})
-    forbidden = sorted(key for key in cleaned if key in FORBIDDEN_DIMENSIONS or is_prohibited(key))
+    forbidden = sorted(
+        key
+        for key in cleaned
+        if key in FORBIDDEN_DIMENSIONS or is_identity_dimension(key) or is_prohibited(key)
+    )
     if forbidden:
         raise MetricDimensionError(
             "run IDs, user IDs, and prohibited attributes must not be metric "
@@ -135,7 +150,9 @@ def export_required_metrics(
     allowed = {
         key: value
         for key, value in incoming.items()
-        if key not in FORBIDDEN_DIMENSIONS and not is_prohibited(key)
+        if key not in FORBIDDEN_DIMENSIONS
+        and not is_identity_dimension(key)
+        and not is_prohibited(key)
     }
     return [record_metric(name, 1.0, dimensions=allowed) for name, _kind in REQUIRED_METRICS]
 

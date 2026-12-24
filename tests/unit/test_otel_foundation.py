@@ -96,7 +96,7 @@ class OtelFoundationTests(unittest.TestCase):
         self.assertLess(span_coverage(exported), 0.95)
 
     def test_prohibited_attributes_are_redacted_from_spans_logs_and_metrics(self) -> None:
-        from packages.continuum_telemetry.redaction import redact_attributes
+        from packages.continuum_telemetry.redaction import redact_attributes, redact_log_record
 
         dirty = {
             "raw prompts": "secret plan",
@@ -113,6 +113,45 @@ class OtelFoundationTests(unittest.TestCase):
             self.assertNotIn(key, clean)
             self.assertNotIn(dirty[key], clean.values())
         self.assertEqual(clean["continuum.workspace_id"], "ws-1")
+        logged = redact_log_record(dirty)
+        for key in V12_PROHIBITED:
+            self.assertNotIn(key, logged)
+            self.assertNotIn(dirty[key], logged.values())
+        self.assertEqual(logged["continuum.workspace_id"], "ws-1")
+
+    def test_prohibited_attribute_aliases_are_redacted(self) -> None:
+        from packages.continuum_telemetry.redaction import redact_attributes, redact_log_record
+        from packages.continuum_telemetry.tracing import emit_required_trace_tree
+
+        aliases = {
+            "api_key": "sk-alias",
+            "access_token": "tok-alias",
+            "credential": "cred-alias",
+            "password": "pw-alias",
+            "Authorization": "Bearer alias",
+            "raw_prompt": "prompt-alias",
+            "gen_ai.prompt": "genai-alias",
+            "email": "jane@example.com",
+            "continuum.workspace_id": "ws-1",
+        }
+        clean = redact_attributes(aliases)
+        logged = redact_log_record(aliases)
+        for key, value in aliases.items():
+            if key == "continuum.workspace_id":
+                continue
+            self.assertNotIn(key, clean, key)
+            self.assertNotIn(value, clean.values(), value)
+            self.assertNotIn(key, logged, key)
+            self.assertNotIn(value, logged.values(), value)
+        self.assertEqual(clean["continuum.workspace_id"], "ws-1")
+        span_attributes: dict[str, object] = dict(aliases)
+        exported = emit_required_trace_tree(attributes=span_attributes)
+        for span in exported:
+            for key, value in aliases.items():
+                if key == "continuum.workspace_id":
+                    continue
+                self.assertNotIn(key, span.attributes, key)
+                self.assertNotIn(value, span.attributes.values(), value)
 
     def test_required_metrics_export_without_run_or_user_id_dimensions(self) -> None:
         from packages.continuum_telemetry.metrics import (
@@ -139,6 +178,52 @@ class OtelFoundationTests(unittest.TestCase):
                 "continuum_runs_total",
                 1,
                 dimensions={"run_id": "run-1"},
+            )
+
+    def test_identity_dimension_aliases_are_rejected(self) -> None:
+        from packages.continuum_telemetry.metrics import (
+            MetricDimensionError,
+            export_required_metrics,
+            metric_dimension_names,
+            record_metric,
+        )
+
+        aliases = (
+            "runId",
+            "userId",
+            "run-id",
+            "RUN_ID",
+            "continuum.run_id",
+            "continuum.user_id",
+        )
+        for alias in aliases:
+            with self.subTest(alias=alias), self.assertRaises(MetricDimensionError):
+                record_metric(
+                    "continuum_runs_total",
+                    1,
+                    dimensions={alias: "id-1"},
+                )
+        exported = export_required_metrics(
+            dimensions={
+                "continuum.workspace_plan": "team",
+                "runId": "run-1",
+                "userId": "user-1",
+                "continuum.run_id": "run-2",
+            }
+        )
+        dimensions = metric_dimension_names(exported)
+        for alias in ("runId", "userId", "continuum.run_id"):
+            self.assertNotIn(alias, dimensions)
+        self.assertIn("continuum.workspace_plan", dimensions)
+
+    def test_personal_data_metric_dimension_is_rejected(self) -> None:
+        from packages.continuum_telemetry.metrics import MetricDimensionError, record_metric
+
+        with self.assertRaises(MetricDimensionError):
+            record_metric(
+                "continuum_runs_total",
+                1,
+                dimensions={"email": "jane@example.com"},
             )
 
     def test_prohibited_metric_dimension_is_rejected(self) -> None:
