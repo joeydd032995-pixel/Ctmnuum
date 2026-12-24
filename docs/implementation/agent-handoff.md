@@ -7,14 +7,14 @@ Coordination state for the three agents. The registry (`work-packages/`,
 ```json
 {
   "schema_version": 1,
-  "main": "ffb123f",
+  "main": "173495f",
   "phase": "foundation",
   "verify": "PASS",
   "roles": {"orchestrator": "Ember", "implementation": "Claude", "verification": "Cursor"},
   "claims": [
-    {"package": "FND-DB-001", "owner": "Claude", "pr": 22, "exclusive_until": "merged"}
+    {"package": "FND-CICD-001", "owner": "Cursor", "branch": "cursor/fnd-cicd-001-8e82", "pr": 23, "exclusive_until": "merged"},
+    {"package": "FND-OTEL-001", "owner": "Cursor", "branch": "cursor/fnd-otel-001-8e82", "pr": 25, "exclusive_until": "merged"}
   ],
-  "queued_after_claims": ["FND-CICD-001"],
   "blocked": [
     {"gate": "FND-TEMP3-G6", "reason": "requires SRC-003 resolved; no worker runs on a cluster"}
   ],
