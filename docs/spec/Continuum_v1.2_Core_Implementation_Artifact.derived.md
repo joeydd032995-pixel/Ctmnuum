@@ -61,9 +61,11 @@ CREATE ROLE continuum_migration   NOLOGIN NOBYPASSRLS;
 CREATE ROLE continuum_maintenance NOLOGIN NOBYPASSRLS;
 
 -- [V12] transaction-scoped tenant context, fails closed when unset
+-- [DERIVED] current_setting is schema-qualified so that a same-named function on the
+-- caller's search_path cannot supply the tenant.
 CREATE OR REPLACE FUNCTION continuum.current_workspace_id()
 RETURNS uuid LANGUAGE sql STABLE PARALLEL SAFE AS $$
-    SELECT NULLIF(current_setting('app.workspace_id', true), '')::uuid;
+    SELECT NULLIF(pg_catalog.current_setting('app.workspace_id', true), '')::uuid;
 $$;
 ```
 

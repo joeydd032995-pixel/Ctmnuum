@@ -43,7 +43,7 @@ class DatabaseBootstrapContractTests(unittest.TestCase):
         self.assertNotIn("bypassrls", app_role.group("body").replace("nobypassrls", ""))
 
     def test_workspace_context_is_transaction_setting_based(self) -> None:
-        self.assertIn("current_setting('app.workspace_id', true)", self.normalized)
+        self.assertIn("pg_catalog.current_setting('app.workspace_id', true)", self.normalized)
         self.assertIn("::uuid", self.normalized)
 
     def test_bootstrap_does_not_create_domain_tables_from_missing_artifact(self) -> None:
