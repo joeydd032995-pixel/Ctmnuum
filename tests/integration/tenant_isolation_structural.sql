@@ -119,7 +119,7 @@ BEGIN
     IF regexp_replace(
            (SELECT prosrc FROM pg_proc WHERE oid = 'continuum.current_workspace_id'::regproc),
            '\s', '', 'g')
-       <> 'SELECTNULLIF(current_setting(''app.workspace_id'',true),'''')::uuid;' THEN
+       <> 'SELECTNULLIF(pg_catalog.current_setting(''app.workspace_id'',true),'''')::uuid;' THEN
         RAISE EXCEPTION 'STRUCTURAL: current_workspace_id() body changed: %',
             (SELECT prosrc FROM pg_proc WHERE oid = 'continuum.current_workspace_id'::regproc);
     END IF;

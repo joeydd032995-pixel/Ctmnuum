@@ -13,20 +13,37 @@ CREATE EXTENSION IF NOT EXISTS vector;
 -- Operational group roles. Login/user credentials are provisioned separately
 -- by environment-specific infrastructure. These names are implementation
 -- decisions documented in ADR-0001; v1.2 requires the roles to be distinct.
-CREATE ROLE continuum_app NOLOGIN NOBYPASSRLS;
-CREATE ROLE continuum_migration NOLOGIN NOBYPASSRLS;
-CREATE ROLE continuum_maintenance NOLOGIN NOBYPASSRLS;
+-- Safe to re-apply: roles are cluster-wide and may already exist. Attributes are
+-- reasserted so that an existing role cannot keep BYPASSRLS. [DERIVED]
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'continuum_app') THEN
+        CREATE ROLE continuum_app NOLOGIN NOBYPASSRLS;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'continuum_migration') THEN
+        CREATE ROLE continuum_migration NOLOGIN NOBYPASSRLS;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'continuum_maintenance') THEN
+        CREATE ROLE continuum_maintenance NOLOGIN NOBYPASSRLS;
+    END IF;
+END
+$$;
+ALTER ROLE continuum_app NOLOGIN NOBYPASSRLS;
+ALTER ROLE continuum_migration NOLOGIN NOBYPASSRLS;
+ALTER ROLE continuum_maintenance NOLOGIN NOBYPASSRLS;
 
 -- RLS policies on tenant-scoped tables will compare workspace_id against this
 -- transaction-local setting. When the setting is absent/empty, NULL is
 -- returned; a normal equality policy therefore fails closed.
+-- [DERIVED] current_setting is schema-qualified so that a same-named function on the
+-- caller's search_path cannot supply the tenant.
 CREATE OR REPLACE FUNCTION continuum.current_workspace_id()
 RETURNS uuid
 LANGUAGE sql
 STABLE
 PARALLEL SAFE
 AS $$
-    SELECT NULLIF(current_setting('app.workspace_id', true), '')::uuid;
+    SELECT NULLIF(pg_catalog.current_setting('app.workspace_id', true), '')::uuid;
 $$;
 
 REVOKE ALL ON SCHEMA continuum FROM PUBLIC;
