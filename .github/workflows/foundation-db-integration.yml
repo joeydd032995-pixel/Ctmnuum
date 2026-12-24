@@ -48,5 +48,8 @@ jobs:
       - name: Apply v1.2 source-backed bootstrap
         run: psql -v ON_ERROR_STOP=1 -f packages/continuum_db/sql/bootstrap.sql
 
+      - name: Re-apply the bootstrap to prove it is repeatable
+        run: psql -v ON_ERROR_STOP=1 -f packages/continuum_db/sql/bootstrap.sql
+
       - name: Execute bootstrap integration assertions
         run: psql -v ON_ERROR_STOP=1 -f tests/integration/database_bootstrap.sql
