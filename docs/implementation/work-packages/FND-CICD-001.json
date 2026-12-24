@@ -25,15 +25,35 @@
       "id": "FND-CICD-G2",
       "description": "Images are immutable digests with an SBOM, and Temporal workflow replay runs as a merge gate.",
       "hard": true,
-      "status": "PENDING",
-      "evidence": []
+      "status": "PASS",
+      "evidence": [
+        {
+          "path": "docs/implementation/evidence/FND-CICD-001.md"
+        },
+        {
+          "path": ".github/workflows/foundation-cicd.yml"
+        },
+        {
+          "external_ref": "https://github.com/joeydd032995-pixel/Ctmnuum/actions/runs/51473721751"
+        }
+      ]
     },
     {
       "id": "FND-CICD-G3",
       "description": "Zero unwaived Critical or High findings on the release candidate.",
       "hard": true,
-      "status": "PENDING",
-      "evidence": []
+      "status": "PASS",
+      "evidence": [
+        {
+          "path": "docs/implementation/evidence/FND-CICD-001.md"
+        },
+        {
+          "path": "infra/trivy/release-candidate.ignore"
+        },
+        {
+          "external_ref": "https://github.com/joeydd032995-pixel/Ctmnuum/actions/runs/51473721751"
+        }
+      ]
     }
   ],
   "blockers": [],

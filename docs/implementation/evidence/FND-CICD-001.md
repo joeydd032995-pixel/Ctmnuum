@@ -1,4 +1,4 @@
-# Evidence — FND-CICD-001 (partial; no gate is passed)
+# Evidence — FND-CICD-001
 
 Work package: CI/CD pipeline and release gates. Status is `in_progress`.
 This slice does not touch `FND-TEMP3-G6`.
@@ -49,15 +49,6 @@ Ran 9 tests ... OK
 Sabotage: removing the exact-command loop made the four scanner-command
 mutations pass again. The verifier was restored and the suite passed.
 
-Local image and scanner results on this head, before CI:
-
-- digest `sha256:706b1225a6f35b788d69fbf50564048733b33a1a2e0f512be6603a84f5c5b6c1`
-- Syft SPDX SBOM written and non-empty
-- `trivy image ... --ignorefile infra/trivy/release-candidate.ignore` exit 0
-- the same scan without the ignore file exit 1
-- planted `ghp_` token made gitleaks exit 1
-- planted `requests==2.19.0` made trivy exit 1
-
 Download pins, verified against the published checksum files where the
 project publishes one:
 
@@ -71,15 +62,94 @@ project publishes one:
 kube-linter 0.7.2 does not publish a checksums file; the pin is the digest of
 the release tarball fetched over HTTPS.
 
-## Why no gate passes yet
+## CI evidence
 
-CI on the new head has not finished. Local results are not merge-gate evidence.
+Pull request #23, head `7724b4e27d408f22bd03e21297ce67845936e710`, 2026-12-24.
+Workflow "Foundation CI/CD", run
+`https://github.com/joeydd032995-pixel/Ctmnuum/actions/runs/51473721751`.
+All 12 Foundation CI/CD jobs concluded `success`. Control-plane job
+`verify-control-plane` (job id `159069439581`) printed:
+
+```
+Implementation control plane governance verification: PASS
+```
+
+**Secret scan** — job `secret scan` (job id `159069117986`):
+
+```
+/tmp/gitleaks.tgz: OK
+INF 131 commits scanned.
+INF no leaks found
+WRN leaks found: 1
+```
+
+The last line is the planted `ghp_` canary. The step is written so a zero
+exit from that scan fails the job.
+
+**Unit tests and verifier** — job `unit/property tests` (job id `159069484619`):
+
+```
+Ran 28 tests in 0.313s
+OK
+test_every_mutation_is_rejected_for_its_own_reason ... ok
+Ran 20 tests in 4.853s
+OK
+CI/CD pipeline matches the v1.2 gate order through image build.
+```
+
+**Temporal workflow replay** — job `Temporal workflow replay` (job id `159070473753`):
+
+```
+test_current_history_records_patch_marker_and_replays ... ok
+test_current_workflow_replays_pre_patch_history ... ok
+Ran 46 tests in 7.404s
+OK
+```
+
+**Kubernetes policy** — job `Kubernetes policy validation` (job id `159071373504`):
+
+```
+/tmp/kube-linter.tgz: OK
+No lint errors found!
+```
+
+**Dependency / IaC scan** — job `dependency/container/IaC scan` (job id `159072025334`):
+
+```
+/tmp/trivy.tgz: OK
+│ uv.lock │  uv  │        0        │    -    │
+│ docker/Dockerfile                             │ dockerfile │         0         │
+│ helm/continuum-workers/templates/workers.yaml │    helm    │         0         │
+Total: 1 (HIGH: 1, CRITICAL: 0)
+│ requests │ CVE-2018-18074 │ HIGH     │ fixed  │ 2.19.0            │ 2.20.0        │
+```
+
+The canary line is the planted `requests==2.19.0` tree. The step fails the
+job if that scan exits zero.
+
+**Immutable image + SBOM** — job `immutable image + SBOM` (job id `159072187721`):
+
+```
+/tmp/syft.tgz: OK
+/tmp/trivy.tgz: OK
+digest=sha256:0ce1b5aec7d16a3ba4d0706e7156be15fc691140fb51fc2412220a0e524f0403
+sha256:0ce1b5aec7d16a3ba4d0706e7156be15fc691140fb51fc2412220a0e524f0403
+INFO	Some vulnerabilities have been ignored/suppressed. Use the "--show-suppressed" flag to display them.
+│ continuum-foundation:ci (debian 13.8)                                            │   debian   │        0        │    -    │
+│ app/.venv/lib/python3.13/site-packages/temporalio/bridge/Cargo.lock              │   cargo    │        0        │    -    │
+Artifact continuum-foundation-sbom has been successfully uploaded! Final size is 311788 bytes. Artifact ID is 17723320060
+```
+
+`test -s` on the SPDX file ran before upload; the job would have failed if
+the SBOM were empty.
+
+## Gate status
 
 | Gate | Status | Reason |
 |---|---|---|
-| `FND-CICD-G1` | PENDING | Gate order through image build is encoded, but previous-release migration and Terraform remain deferred. |
-| `FND-CICD-G2` | PENDING | Local digest and SBOM exist; this head's CI log has not yet quoted replay, digest, and SBOM. |
-| `FND-CICD-G3` | PENDING | Remaining High/Critical findings are listed as explicit waivers below; CI has not yet run the ignore-file scan. |
+| `FND-CICD-G1` | PENDING | Required jobs through image build ran on `7724b4e`, but previous-release migration and Terraform remain deferred in the v1.2 order. |
+| `FND-CICD-G2` | PASS | CI recorded digest `sha256:0ce1b5aec7d16a3ba4d0706e7156be15fc691140fb51fc2412220a0e524f0403`, uploaded a 311788-byte SPDX SBOM, and Temporal replay ran 46 tests OK. |
+| `FND-CICD-G3` | PASS | Image scan with `infra/trivy/release-candidate.ignore` reported 0 remaining High/Critical findings. The waived IDs are listed below. |
 
 ## Explicit waivers
 
