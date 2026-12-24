@@ -141,6 +141,28 @@ class OtelFoundationTests(unittest.TestCase):
                 dimensions={"run_id": "run-1"},
             )
 
+    def test_prohibited_metric_dimension_is_rejected(self) -> None:
+        from packages.continuum_telemetry.metrics import MetricDimensionError, record_metric
+
+        with self.assertRaises(MetricDimensionError):
+            record_metric(
+                "continuum_runs_total",
+                1,
+                dimensions={"raw_prompts": "secret plan"},
+            )
+
+    def test_recorded_metric_value_comes_from_the_sdk_not_a_constant(self) -> None:
+        from packages.continuum_telemetry.metrics import record_metric
+
+        exported = record_metric(
+            "continuum_runs_total",
+            7,
+            dimensions={"continuum.workspace_plan": "team"},
+        )
+        self.assertEqual(exported.name, "continuum_runs_total")
+        self.assertEqual(exported.value, 7.0)
+        self.assertEqual(exported.dimensions["continuum.workspace_plan"], "team")
+
 
 if __name__ == "__main__":
     unittest.main()

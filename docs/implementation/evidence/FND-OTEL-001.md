@@ -36,8 +36,10 @@ Ran 6 tests ... OK
 - Required tree emitted: all 17 `[V12]` span names present; coverage `1.0` ≥ `0.95`.
 - Dropping `continuum.run` drops coverage below `0.95`.
 - Prohibited attributes are stripped; `continuum.workspace_id` is kept.
-- All 16 required metrics export; `run_id` / `user_id` are absent from dimensions.
+- All 16 required metrics export through the OpenTelemetry SDK; `run_id` / `user_id` are absent from dimensions.
 - `record_metric(..., dimensions={"run_id": "run-1"})` raises `MetricDimensionError`.
+- `record_metric(..., dimensions={"raw_prompts": "..."})` raises `MetricDimensionError`.
+- `record_metric("continuum_runs_total", 7)` reads `7.0` back from the SDK, not a hard-coded `1.0`.
 
 ## Sabotage
 
