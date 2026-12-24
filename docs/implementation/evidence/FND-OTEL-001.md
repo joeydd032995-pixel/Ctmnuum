@@ -65,6 +65,27 @@ Success: no issues found in 36 source files
 
 The OpenTelemetry unit tests were not in that first CI set. `.github/workflows/foundation-otel.yml` now runs them after quality so the gate evidence is not only local.
 
+## CI on PR #25 head `3c84065`
+
+Foundation OpenTelemetry, job `otel-foundation` (job id `159060598180`):
+
+```
+test_missing_critical_span_drops_coverage_below_the_gate ... ok
+test_prohibited_attributes_are_redacted_from_spans_logs_and_metrics ... ok
+test_required_metrics_export_without_run_or_user_id_dimensions ... ok
+test_required_trace_tree_is_emitted_and_coverage_is_at_least_95_percent ... ok
+test_run_id_dimension_is_rejected ... ok
+test_v12_report_still_lists_the_required_spans_metrics_and_prohibitions ... ok
+Ran 6 tests in 0.139s
+OK
+```
+
+Implementation Control Plane, job `verify-control-plane` (job id `159060601670`):
+
+```
+Implementation control plane governance verification: PASS
+```
+
 ## Limits
 
 - Coverage is measured on the required Foundation tree emitted by this package,
