@@ -74,3 +74,7 @@ reproduced on a fresh database and fixed in a follow-up:
 | Helper resolved `current_setting` through `search_path` | a planted `public.current_setting` chose the workspace | `pg_catalog.current_setting`; asserted by the bootstrap test |
 | Insert assertion accepted any `insufficient_privilege` | passed with the `INSERT` grant removed | requires a row-level security refusal |
 | Bootstrap could not be re-applied | `role "continuum_app" already exists` | idempotent; CI applies it twice |
+
+The CI evidence above was taken at `a3b7553`. The merged head `582882f` changed only
+registry and evidence files, and its own jobs printed the same lines:
+`postgres-18-bootstrap` (`159056520739`) and `verify-derived-schema` (`159056521086`).
