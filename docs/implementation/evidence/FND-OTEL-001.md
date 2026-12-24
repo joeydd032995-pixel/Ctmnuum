@@ -44,6 +44,27 @@ Ran 6 tests ... OK
 `is_prohibited` was forced to return `False`. The redaction test failed with
 `'raw prompts' unexpectedly found`. The check was restored and the suite passed.
 
+## CI on PR #25 head `9e9efe5`
+
+Implementation Control Plane, job `verify-control-plane` (job id `159059517140`):
+
+```
+Ran 28 tests in 0.219s
+OK
+Implementation control plane governance verification: PASS
+```
+
+Quality job `159059126146`:
+
+```
+Every [DECISION] is covered by an accepted ADR, and the enumeration agrees.
+36 files already formatted
+All checks passed!
+Success: no issues found in 36 source files
+```
+
+The OpenTelemetry unit tests were not in that first CI set. `.github/workflows/foundation-otel.yml` now runs them after quality so the gate evidence is not only local.
+
 ## Limits
 
 - Coverage is measured on the required Foundation tree emitted by this package,
