@@ -74,3 +74,8 @@ jobs:
 
       - name: Typecheck
         run: uv run mypy .
+
+      # [V12] CI/CD gate 4: Python + TypeScript typecheck. The canary in
+      # tools/cicd_typecheck_canary.ts keeps tsc from succeeding on an empty tree.
+      - name: TypeScript typecheck
+        run: pnpm exec tsc --noEmit

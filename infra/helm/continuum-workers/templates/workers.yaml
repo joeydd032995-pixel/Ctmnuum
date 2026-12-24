@@ -31,6 +31,18 @@ spec:
         runAsUser: 10001
         seccompProfile:
           type: RuntimeDefault
+      {{- if gt (int $pool.minReplicas) 1 }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: continuum-worker
+                    app.kubernetes.io/component: {{ $slug }}
+                topologyKey: kubernetes.io/hostname
+      {{- end }}
       containers:
         - name: worker
           image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"

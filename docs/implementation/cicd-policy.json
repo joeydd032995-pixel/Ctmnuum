@@ -1,0 +1,223 @@
+{
+  "schema_version": 1,
+  "requirement_ids": ["CONT-V12-GOV-001", "CONT-V12-GOV-003"],
+  "provenance_note": "Gate names and order are [V12] from the CI/CD table in docs/source/continuum-v1.2-implementation-specification-report.md. Scanner and image-tool choices are not stated by v1.2; they are recorded in ADR-0014 (Proposed) and are not tagged V12.",
+  "foundation_scope": "through_image_build",
+  "gates": [
+    {
+      "order": 1,
+      "id": "checkout-provenance",
+      "name": "checkout/provenance",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "required",
+      "workflow_job": "checkout-provenance"
+    },
+    {
+      "order": 2,
+      "id": "secret-scan",
+      "name": "secret scan",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "required",
+      "workflow_job": "secret-scan"
+    },
+    {
+      "order": 3,
+      "id": "format-lint",
+      "name": "format/lint",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "required",
+      "workflow_job": "quality"
+    },
+    {
+      "order": 4,
+      "id": "typecheck",
+      "name": "Python + TypeScript typecheck",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "required",
+      "workflow_job": "quality"
+    },
+    {
+      "order": 5,
+      "id": "unit-property-tests",
+      "name": "unit/property tests",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "required",
+      "workflow_job": "unit-tests"
+    },
+    {
+      "order": 6,
+      "id": "json-schema-validation",
+      "name": "JSON Schema validation",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "required",
+      "workflow_job": "json-schema"
+    },
+    {
+      "order": 7,
+      "id": "fresh-db-migration",
+      "name": "fresh DB migration",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "required",
+      "workflow_job": "fresh-db"
+    },
+    {
+      "order": 8,
+      "id": "previous-release-migration",
+      "name": "previous-release migration",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "deferred",
+      "blocked_on": "FND-DB-DOMAIN",
+      "deferral_reason": "No previous-release schema or Alembic revision exists. Inventing one would be a decorative pass. Owner: FND-DB-DOMAIN."
+    },
+    {
+      "order": 9,
+      "id": "rls-adversarial",
+      "name": "RLS adversarial test",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "required",
+      "workflow_job": "rls-adversarial"
+    },
+    {
+      "order": 10,
+      "id": "temporal-replay",
+      "name": "Temporal workflow replay",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "required",
+      "workflow_job": "temporal-replay"
+    },
+    {
+      "order": 11,
+      "id": "helm-lint-render",
+      "name": "Helm lint/render",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "required",
+      "workflow_job": "helm-lint-render"
+    },
+    {
+      "order": 12,
+      "id": "kubernetes-policy",
+      "name": "Kubernetes policy validation",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "required",
+      "workflow_job": "kubernetes-policy"
+    },
+    {
+      "order": 13,
+      "id": "terraform",
+      "name": "Terraform fmt/validate/plan",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "deferred",
+      "blocked_on": "FND-INFRA-001",
+      "deferral_reason": "infra/terraform contains no modules. A fmt/validate of an empty directory cannot fail. Owner: FND-INFRA-001."
+    },
+    {
+      "order": 14,
+      "id": "dependency-container-iac-scan",
+      "name": "dependency/container/IaC scan",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "required",
+      "workflow_job": "dependency-container-iac-scan"
+    },
+    {
+      "order": 15,
+      "id": "immutable-image-sbom",
+      "name": "immutable image + SBOM",
+      "provenance": "V12",
+      "foundation_through_image_build": true,
+      "implementation": "required",
+      "workflow_job": "immutable-image-sbom"
+    },
+    {
+      "order": 16,
+      "id": "kind-integration",
+      "name": "kind integration",
+      "provenance": "V12",
+      "foundation_through_image_build": false,
+      "implementation": "later",
+      "deferral_reason": "After image build; not part of FND-CICD-G1."
+    },
+    {
+      "order": 17,
+      "id": "neon-pr-e2e",
+      "name": "Neon PR-branch E2E",
+      "provenance": "V12",
+      "foundation_through_image_build": false,
+      "implementation": "later",
+      "deferral_reason": "After image build; not part of FND-CICD-G1."
+    },
+    {
+      "order": 18,
+      "id": "golden-eval-smoke",
+      "name": "golden eval smoke",
+      "provenance": "V12",
+      "foundation_through_image_build": false,
+      "implementation": "later",
+      "deferral_reason": "After image build; not part of FND-CICD-G1."
+    },
+    {
+      "order": 19,
+      "id": "adversarial-security-smoke",
+      "name": "adversarial/security smoke",
+      "provenance": "V12",
+      "foundation_through_image_build": false,
+      "implementation": "later",
+      "deferral_reason": "After image build; not part of FND-CICD-G1."
+    },
+    {
+      "order": 20,
+      "id": "staging-deploy",
+      "name": "staging deploy",
+      "provenance": "V12",
+      "foundation_through_image_build": false,
+      "implementation": "later",
+      "deferral_reason": "After image build; not part of FND-CICD-G1."
+    },
+    {
+      "order": 21,
+      "id": "full-regression",
+      "name": "full regression/evaluation",
+      "provenance": "V12",
+      "foundation_through_image_build": false,
+      "implementation": "later",
+      "deferral_reason": "After image build; not part of FND-CICD-G1."
+    },
+    {
+      "order": 22,
+      "id": "canary",
+      "name": "worker/API canary",
+      "provenance": "V12",
+      "foundation_through_image_build": false,
+      "implementation": "later",
+      "deferral_reason": "After image build; not part of FND-CICD-G1."
+    },
+    {
+      "order": 23,
+      "id": "production-promotion",
+      "name": "production promotion",
+      "provenance": "V12",
+      "foundation_through_image_build": false,
+      "implementation": "later",
+      "deferral_reason": "After image build; not part of FND-CICD-G1."
+    }
+  ],
+  "non_deferrable": [
+    "secret scan",
+    "dependency/container/IaC scan",
+    "immutable image + SBOM",
+    "Temporal workflow replay"
+  ]
+}

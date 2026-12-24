@@ -3,7 +3,7 @@
   "id": "FND-CICD-001",
   "phase": "foundation",
   "title": "CI/CD pipeline and release gates",
-  "status": "planned",
+  "status": "in_progress",
   "risk": "medium",
   "approval_required": false,
   "source_requirements": [

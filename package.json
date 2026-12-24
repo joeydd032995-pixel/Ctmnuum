@@ -7,6 +7,10 @@
     "node": ">=22.16.0 <23"
   },
   "scripts": {
-    "verify:structure": "python scripts/verify_structure.py"
+    "verify:structure": "python scripts/verify_structure.py",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
   }
 }
