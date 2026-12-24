@@ -41,7 +41,7 @@ AssertionError: 'runId' unexpectedly found
 
 ```
 python -m unittest tests.unit.test_otel_foundation -v
-Ran 11 tests in 0.061s
+Ran 12 tests in 0.067s
 OK
 ```
 
@@ -93,7 +93,27 @@ OK
 Implementation control plane governance verification: PASS
 ```
 
-The alias/log follow-up is local until the next CI run on the new head.
+## CI on PR #25 head `817ccef`
+
+Foundation OpenTelemetry, job `otel-foundation` (job id `159066495733`):
+
+```
+test_identity_dimension_aliases_are_rejected ... ok
+test_prohibited_attribute_aliases_are_redacted ... ok
+test_prohibited_attributes_are_redacted_from_spans_logs_and_metrics ... ok
+Ran 11 tests in 0.187s
+OK
+```
+
+Implementation Control Plane, job `verify-control-plane` (job id `159066481686`):
+
+```
+Ran 28 tests in 0.433s
+OK
+Implementation control plane governance verification: PASS
+```
+
+CamelCase, nested, and suffixed-key redaction is local until the next CI run.
 
 ## Limits
 
@@ -104,6 +124,8 @@ The alias/log follow-up is local until the next CI run on the new head.
   dashboard is deployed.
 - Attribute *values* are not scanned. A URL that embeds credentials in
   `http.url` is outside the v1.2 prohibited-attribute list.
+- The matcher is a deny-list of v1.2 categories and derived aliases, not an
+  allow-list of every span key.
 - ADR-0015 is Proposed; the pin is recorded in `uv.lock` under ADR-0008's
   first-use rule.
 

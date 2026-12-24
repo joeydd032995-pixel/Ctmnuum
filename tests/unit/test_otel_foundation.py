@@ -153,6 +153,39 @@ class OtelFoundationTests(unittest.TestCase):
                 self.assertNotIn(key, span.attributes, key)
                 self.assertNotIn(value, span.attributes.values(), value)
 
+    def test_camel_case_nested_and_suffixed_prohibited_keys_are_redacted(self) -> None:
+        from packages.continuum_telemetry.redaction import redact_attributes, redact_log_record
+
+        dirty = {
+            "apiKey": "sk-camel",
+            "accessToken": "tok-camel",
+            "x-api-key": "sk-header",
+            "client_secret": "cs-alias",
+            "refresh_token": "rt-alias",
+            "passwd": "pw-short",
+            "db.password": "db-secret",
+            "http.request.header.authorization": "Bearer nested",
+            "user.email": "jane@example.com",
+            "phone": "555-0100",
+            "ssn": "000-00-0000",
+            "gen_ai.input.messages": "raw prompt body",
+            "context": {"password": "nested-secret", "continuum.workspace_id": "ws-1"},
+            "continuum.workspace_id": "ws-1",
+        }
+        clean = redact_attributes(dirty)
+        logged = redact_log_record(dirty)
+        for payload in (clean, logged):
+            for key in dirty:
+                if key in {"context", "continuum.workspace_id"}:
+                    continue
+                self.assertNotIn(key, payload, key)
+            self.assertEqual(payload["continuum.workspace_id"], "ws-1")
+            nested = payload["context"]
+            self.assertIsInstance(nested, dict)
+            self.assertNotIn("password", nested)
+            self.assertNotIn("nested-secret", nested.values())
+            self.assertEqual(nested["continuum.workspace_id"], "ws-1")
+
     def test_required_metrics_export_without_run_or_user_id_dimensions(self) -> None:
         from packages.continuum_telemetry.metrics import (
             export_required_metrics,
