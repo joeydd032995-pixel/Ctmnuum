@@ -22,7 +22,14 @@ ROOT = Path(__file__).resolve().parents[2]
 POLICY = "docs/implementation/cicd-policy.json"
 WORKFLOW = ".github/workflows/foundation-cicd.yml"
 DOCKERFILE = "infra/docker/Dockerfile"
-COPIED = ("scripts", ".github/workflows", "infra/docker", "docs/implementation", "docs/source")
+COPIED = (
+    "scripts",
+    ".github/workflows",
+    "infra/docker",
+    "infra/trivy",
+    "docs/implementation",
+    "docs/source",
+)
 
 Mutator = Callable[[Path], None]
 
@@ -112,6 +119,77 @@ def _tag_gate_as_decision(root: Path) -> None:
     _write_policy(root, policy)
 
 
+def _gitleaks_or_true(root: Path) -> None:
+    path = root / WORKFLOW
+    text = path.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace(
+            "/tmp/gitleaks detect --source . --verbose --redact",
+            "/tmp/gitleaks detect --source . --verbose --redact || true",
+        ),
+        encoding="utf-8",
+    )
+
+
+def _gitleaks_replaced_by_echo(root: Path) -> None:
+    path = root / WORKFLOW
+    text = path.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace("/tmp/gitleaks detect --source . --verbose --redact", "echo skipped-gitleaks"),
+        encoding="utf-8",
+    )
+
+
+def _trivy_config_exit_zero(root: Path) -> None:
+    path = root / WORKFLOW
+    text = path.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace(
+            "/tmp/trivy config --severity HIGH,CRITICAL --exit-code 1 infra",
+            "/tmp/trivy config --severity HIGH,CRITICAL --exit-code 0 infra",
+        ),
+        encoding="utf-8",
+    )
+
+
+def _trivy_image_exit_zero(root: Path) -> None:
+    path = root / WORKFLOW
+    text = path.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace(
+            "/tmp/trivy image --severity HIGH,CRITICAL --exit-code 1 "
+            "--ignorefile infra/trivy/release-candidate.ignore continuum-foundation:ci",
+            "/tmp/trivy image --severity HIGH,CRITICAL --exit-code 0 "
+            "--ignorefile infra/trivy/release-candidate.ignore continuum-foundation:ci",
+        ),
+        encoding="utf-8",
+    )
+
+
+def _continue_on_error_secret_scan(root: Path) -> None:
+    path = root / WORKFLOW
+    text = path.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace(
+            "  secret-scan:\n    name: secret scan\n",
+            "  secret-scan:\n    name: secret scan\n    continue-on-error: true\n",
+        ),
+        encoding="utf-8",
+    )
+
+
+def _if_false_secret_scan(root: Path) -> None:
+    path = root / WORKFLOW
+    text = path.read_text(encoding="utf-8")
+    path.write_text(
+        text.replace(
+            "  secret-scan:\n    name: secret scan\n",
+            "  secret-scan:\n    name: secret scan\n    if: false\n",
+        ),
+        encoding="utf-8",
+    )
+
+
 MUTATIONS: list[tuple[str, Mutator, str]] = [
     ("drop the secret-scan gate from the policy", _drop_secret_scan_gate, "secret scan"),
     ("rename secret scan away from the v1.2 literal", _rename_secret_scan, "secret scan"),
@@ -130,6 +208,16 @@ MUTATIONS: list[tuple[str, Mutator, str]] = [
         "Temporal workflow replay",
     ),
     ("retag a v1.2 gate as DECISION", _tag_gate_as_decision, "provenance"),
+    ("neutralize gitleaks with || true", _gitleaks_or_true, "gitleaks"),
+    ("replace gitleaks with echo", _gitleaks_replaced_by_echo, "gitleaks"),
+    ("let trivy config succeed with --exit-code 0", _trivy_config_exit_zero, "trivy config"),
+    ("let trivy image succeed with --exit-code 0", _trivy_image_exit_zero, "trivy image"),
+    (
+        "continue-on-error on the secret-scan job",
+        _continue_on_error_secret_scan,
+        "continue-on-error",
+    ),
+    ("if: false on the secret-scan job", _if_false_secret_scan, "if: false"),
 ]
 
 

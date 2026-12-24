@@ -56,7 +56,32 @@ def _errors_for(instance: dict[str, Any], schema: dict[str, Any], label: str) ->
                 if not isinstance(gate, dict):
                     errors.append(f"{label}: acceptance_gates[{index}] must be an object")
                     continue
-                errors.extend(_errors_for(gate, gate_schema, f"{label}.acceptance_gates[{index}]"))
+                gate_label = f"{label}.acceptance_gates[{index}]"
+                errors.extend(_errors_for(gate, gate_schema, gate_label))
+                evidence = gate.get("evidence")
+                if isinstance(evidence, list):
+                    errors.extend(_evidence_errors(evidence, gate_label))
+    return errors
+
+
+def _evidence_errors(evidence: list[Any], label: str) -> list[str]:
+    errors: list[str] = []
+    for index, item in enumerate(evidence):
+        item_label = f"{label}.evidence[{index}]"
+        if not isinstance(item, dict):
+            errors.append(f"{item_label}: must be an object")
+            continue
+        keys = set(item)
+        if keys == {"path"}:
+            path = item.get("path")
+            if not isinstance(path, str) or not path:
+                errors.append(f"{item_label}: path must be a nonempty string")
+        elif keys == {"external_ref"}:
+            ref = item.get("external_ref")
+            if not isinstance(ref, str) or not ref:
+                errors.append(f"{item_label}: external_ref must be a nonempty string")
+        else:
+            errors.append(f"{item_label}: must be {{path}} or {{external_ref}}")
     return errors
 
 

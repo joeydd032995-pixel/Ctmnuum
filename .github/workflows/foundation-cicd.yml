@@ -46,8 +46,17 @@ jobs:
         run: |
           curl -fsSL -o /tmp/gitleaks.tgz \
             https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz
+          echo "5bc41815076e6ed6ef8fbecc9d9b75bcae31f39029ceb55da08086315316e3ba  /tmp/gitleaks.tgz" | sha256sum -c -
           tar -xz -C /tmp -f /tmp/gitleaks.tgz gitleaks
           /tmp/gitleaks detect --source . --verbose --redact
+      - name: Prove gitleaks can fail
+        run: |
+          mkdir -p "$RUNNER_TEMP/gitleaks-canary"
+          printf 'token = ghp_abcdefghijklmnopqrstuvwxyz1234ABCD\n' > "$RUNNER_TEMP/gitleaks-canary/secret.txt"
+          if /tmp/gitleaks detect --source "$RUNNER_TEMP/gitleaks-canary" --no-git --redact; then
+            echo "gitleaks can-it-fail check did not fail"
+            exit 1
+          fi
 
   quality:
     name: format/lint + Python + TypeScript typecheck
@@ -78,7 +87,7 @@ jobs:
 
   json-schema:
     name: JSON Schema validation
-    needs: quality
+    needs: unit-tests
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -93,7 +102,7 @@ jobs:
 
   fresh-db:
     name: fresh DB migration
-    needs: quality
+    needs: json-schema
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     services:
@@ -177,7 +186,7 @@ jobs:
 
   temporal-replay:
     name: Temporal workflow replay
-    needs: quality
+    needs: rls-adversarial
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -196,7 +205,7 @@ jobs:
 
   helm-lint-render:
     name: Helm lint/render
-    needs: quality
+    needs: temporal-replay
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -233,6 +242,7 @@ jobs:
           GOBIN="$RUNNER_TEMP/bin" go install helm.sh/helm/v3/cmd/helm@v3.18.4
           curl -fsSL -o /tmp/kube-linter.tgz \
             https://github.com/stackrox/kube-linter/releases/download/v0.7.2/kube-linter-linux.tar.gz
+          echo "8a0f8ba6c28910acd4886cc4d501ed32f3d404a53ac5e72c45a0dd893fcadb03  /tmp/kube-linter.tgz" | sha256sum -c -
           tar -xz -C "$RUNNER_TEMP/bin" -f /tmp/kube-linter.tgz kube-linter
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Kubernetes policy validation
@@ -242,7 +252,7 @@ jobs:
 
   dependency-container-iac-scan:
     name: dependency/container/IaC scan
-    needs: [unit-tests, json-schema, rls-adversarial, temporal-replay, kubernetes-policy]
+    needs: kubernetes-policy
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -252,12 +262,20 @@ jobs:
         run: |
           curl -fsSL -o /tmp/trivy.tgz \
             https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  /tmp/trivy.tgz" | sha256sum -c -
           tar -xz -C /tmp -f /tmp/trivy.tgz trivy
       - name: dependency/container/IaC scan
         run: |
-          /tmp/trivy fs --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed \
-            --skip-dirs .venv --skip-dirs .git .
+          /tmp/trivy fs --severity HIGH,CRITICAL --exit-code 1 --skip-dirs .venv --skip-dirs .git .
           /tmp/trivy config --severity HIGH,CRITICAL --exit-code 1 infra
+      - name: Prove trivy can fail
+        run: |
+          mkdir -p "$RUNNER_TEMP/trivy-canary"
+          printf 'requests==2.19.0\n' > "$RUNNER_TEMP/trivy-canary/requirements.txt"
+          if /tmp/trivy fs --severity HIGH,CRITICAL --exit-code 1 "$RUNNER_TEMP/trivy-canary"; then
+            echo "trivy can-it-fail check did not fail"
+            exit 1
+          fi
 
   immutable-image-sbom:
     name: immutable image + SBOM
@@ -271,19 +289,21 @@ jobs:
         run: |
           curl -fsSL -o /tmp/syft.tgz \
             https://github.com/anchore/syft/releases/download/v1.18.1/syft_1.18.1_linux_amd64.tar.gz
+          echo "066c251652221e4d44fcc4d115ce3df33a91769da38c830a8533199db2f65aab  /tmp/syft.tgz" | sha256sum -c -
           tar -xz -C /tmp -f /tmp/syft.tgz syft
           curl -fsSL -o /tmp/trivy.tgz \
             https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  /tmp/trivy.tgz" | sha256sum -c -
           tar -xz -C /tmp -f /tmp/trivy.tgz trivy
       - name: immutable image + SBOM
         run: |
           docker build -f infra/docker/Dockerfile -t continuum-foundation:ci .
-          digest="$(docker inspect --format='{{index .RepoDigests 0}}{{.Id}}' continuum-foundation:ci)"
+          digest="$(docker inspect --format='{{.Id}}' continuum-foundation:ci)"
           echo "digest=${digest}"
           echo "${digest}" | grep -E 'sha256:[0-9a-f]{64}'
           /tmp/syft continuum-foundation:ci -o spdx-json="$RUNNER_TEMP/sbom.spdx.json"
           test -s "$RUNNER_TEMP/sbom.spdx.json"
-          /tmp/trivy image --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed continuum-foundation:ci
+          /tmp/trivy image --severity HIGH,CRITICAL --exit-code 1 --ignorefile infra/trivy/release-candidate.ignore continuum-foundation:ci
       - name: Upload SBOM
         uses: actions/upload-artifact@v4
         with:

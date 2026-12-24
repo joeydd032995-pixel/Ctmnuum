@@ -32,5 +32,11 @@ RUN useradd --system --uid 10001 --home-dir /app --shell /usr/sbin/nologin conti
 
 COPY --from=builder /app /app
 
+# Runtime does not install packages. pip vendors setuptools/msgpack/urllib3 that
+# Trivy reports as High findings on the release candidate.
+RUN rm -rf /usr/local/lib/python3.13/site-packages/pip \
+    /usr/local/lib/python3.13/site-packages/pip-*.dist-info \
+    /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.13
+
 USER 10001
 CMD ["python", "-c", "print('continuum foundation image')"]
