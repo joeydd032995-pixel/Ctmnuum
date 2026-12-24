@@ -40,3 +40,6 @@ crash.log
 # Local artifacts
 artifacts/
 tmp/
+
+# Written by a local Claude Code plugin at session start; not project content.
+.plugin-config/

@@ -3,7 +3,7 @@
   "id": "FND-DB-001",
   "phase": "foundation",
   "title": "PostgreSQL platform bootstrap, roles and tenant isolation",
-  "status": "planned",
+  "status": "complete",
   "risk": "high",
   "approval_required": true,
   "source_requirements": [
@@ -18,29 +18,66 @@
       "id": "FND-DB-G1",
       "description": "PostgreSQL 18 baseline with pgvector is provisioned and asserted by an integration test.",
       "hard": true,
-      "status": "PENDING",
-      "evidence": []
+      "status": "PASS",
+      "evidence": [
+        {
+          "path": "tests/integration/database_bootstrap.sql"
+        },
+        {
+          "path": ".github/workflows/foundation-db-integration.yml"
+        },
+        {
+          "path": "docs/implementation/evidence/FND-DB-001.md"
+        }
+      ]
     },
     {
       "id": "FND-DB-G2",
       "description": "Distinct application, migration and maintenance roles exist; the application role is NOBYPASSRLS.",
       "hard": true,
-      "status": "PENDING",
-      "evidence": []
+      "status": "PASS",
+      "evidence": [
+        {
+          "path": "packages/continuum_db/sql/bootstrap.sql"
+        },
+        {
+          "path": "tests/integration/database_bootstrap.sql"
+        },
+        {
+          "path": "docs/implementation/evidence/FND-DB-001.md"
+        }
+      ]
     },
     {
       "id": "FND-DB-G3",
       "description": "Transaction-scoped SET LOCAL app.workspace_id drives RLS, fails closed when unset, and does not leak past COMMIT.",
       "hard": true,
-      "status": "PENDING",
-      "evidence": []
+      "status": "PASS",
+      "evidence": [
+        {
+          "path": "tests/integration/database_bootstrap.sql"
+        },
+        {
+          "path": "docs/implementation/evidence/FND-DB-001.md"
+        }
+      ]
     },
     {
       "id": "FND-DB-G4",
       "description": "Adversarial cross-workspace access testing records zero leaks across at least 10,000 attempts.",
       "hard": true,
-      "status": "PENDING",
-      "evidence": []
+      "status": "PASS",
+      "evidence": [
+        {
+          "path": "scripts/verify_tenant_adversarial.py"
+        },
+        {
+          "path": "tests/security/tenant_adversarial.sql"
+        },
+        {
+          "path": "docs/implementation/evidence/FND-DB-001.md"
+        }
+      ]
     }
   ],
   "blockers": [],
