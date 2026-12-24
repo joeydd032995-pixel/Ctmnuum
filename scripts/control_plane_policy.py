@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,50 @@ def _open_gap_blocks(state: ControlState) -> dict[str, list[str]]:
     return blocked
 
 
+def _gates(item: dict[str, Any]) -> list[dict[str, Any]]:
+    gates = item.get("acceptance_gates")
+    return [g for g in gates if isinstance(g, dict)] if isinstance(gates, list) else []
+
+
+def _gate_lock_errors(state: ControlState) -> list[str]:
+    """T-03 (traceability audit): hard gates may not be dropped, softened or waived.
+
+    The core verifier only checks a gate that still says ``hard: true``, so flipping a
+    gate to ``hard: false`` / ``WAIVED``, or deleting it, used to let a package reach
+    ``complete``. ``gate-lock.json`` pins every gate that was hard when locked. The pin
+    is itself a file, so removing a gate means editing it too: visible, not silent.
+    """
+
+    errors: list[str] = []
+    lock_path = state.root / "docs/implementation/gate-lock.json"
+    try:
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [f"gate lock {lock_path.name}: cannot be read ({exc}); hard gates are unpinned"]
+
+    for kind, items in (("packages", state.work_packages), ("phases", state.phases)):
+        locked = lock.get(kind) if isinstance(lock, dict) else None
+        if not isinstance(locked, dict):
+            errors.append(f"gate lock: '{kind}' must be an object")
+            continue
+        for item_id, gate_ids in sorted(locked.items()):
+            item = items.get(item_id)
+            if item is None:
+                errors.append(f"gate lock {kind} '{item_id}': no such item; edit the lock")
+                continue
+            by_id = {g.get("id"): g for g in _gates(item)}
+            for gate_id in gate_ids:
+                gate = by_id.get(gate_id)
+                if gate is None:
+                    errors.append(f"{item_id}: locked hard gate '{gate_id}' was removed")
+                elif gate.get("hard") is not True or gate.get("status") == "WAIVED":
+                    errors.append(
+                        f"{item_id}: locked hard gate '{gate_id}' was softened or waived "
+                        f"(hard={gate.get('hard')!r}, status={gate.get('status')!r})"
+                    )
+    return errors
+
+
 def policy_errors(state: ControlState) -> list[str]:
     """Validate cross-registry governance rules that span core data structures."""
 
@@ -46,6 +91,18 @@ def policy_errors(state: ControlState) -> list[str]:
                 f"phase {phase.get('id')}: predecessor chain must follow phase order; "
                 f"expected {expected_predecessor!r}, got {phase.get('predecessor')!r}"
             )
+
+    errors.extend(_gate_lock_errors(state))
+
+    # A complete package or accepted phase must be backed by at least one hard gate; with
+    # zero gates the core "every hard gate PASS" check is vacuously true (audit P08).
+    for kind, items, done in (
+        ("work package", state.work_packages, "complete"),
+        ("phase", state.phases, "accepted"),
+    ):
+        for item_id, item in sorted(items.items()):
+            if item.get("status") == done and not any(g.get("hard") is True for g in _gates(item)):
+                errors.append(f"{kind} {item_id}: {done} with no hard acceptance gate")
 
     # T-02 (traceability audit 2026-12-20): phase acceptance used to check only the
     # phase's own gates, so a phase could be `accepted` while its packages were
