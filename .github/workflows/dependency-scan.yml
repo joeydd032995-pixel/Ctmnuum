@@ -1,0 +1,46 @@
+name: Dependency Scan
+
+# The dependency half of v1.2 CI/CD gate 14. Container and IaC scanning are not
+# covered here. [V12] gate; scanner choice [DERIVED].
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  python-dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install uv
+        run: python -m pip install --disable-pip-version-check uv==0.8.17
+
+      - name: Install locked scanners
+        run: uv sync --locked --only-group security
+
+      - name: Prove the audit can fail
+        run: |
+          echo 'jinja2==2.4.1' > "$RUNNER_TEMP/vulnerable.txt"
+          if uv run --no-sync pip-audit --disable-pip --no-deps -r "$RUNNER_TEMP/vulnerable.txt"; then
+            echo "known-vulnerable pin was NOT reported" >&2
+            exit 1
+          fi
+
+      - name: Audit every locked dependency
+        run: |
+          uv export --locked --all-groups --no-emit-project -o "$RUNNER_TEMP/locked.txt"
+          uv run --no-sync pip-audit --require-hashes --disable-pip -r "$RUNNER_TEMP/locked.txt"

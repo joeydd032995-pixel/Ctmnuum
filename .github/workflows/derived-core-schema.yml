@@ -33,7 +33,7 @@ jobs:
         env:
           POSTGRES_DB: continuum_derived
           POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_PASSWORD: postgres  # pragma: allowlist secret
         ports:
           - 5432:5432
         options: >-
@@ -47,7 +47,7 @@ jobs:
       PGPORT: '5432'
       PGDATABASE: continuum_derived
       PGUSER: postgres
-      PGPASSWORD: postgres
+      PGPASSWORD: postgres  # pragma: allowlist secret
 
     steps:
       - name: Checkout

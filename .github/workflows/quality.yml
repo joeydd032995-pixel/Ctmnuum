@@ -20,7 +20,40 @@ permissions:
   contents: read
 
 jobs:
+  # v1.2 CI/CD gate 2 (secret scan) precedes gate 3 (format/lint). [V12] order;
+  # the scanner choice is [DERIVED]. Scans the checked-out tree, not git history.
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install uv
+        run: python -m pip install --disable-pip-version-check uv==0.8.17
+
+      - name: Install locked scanners
+        run: uv sync --locked --only-group security
+
+      # The fake key is assembled at run time so this file does not contain one.
+      - name: Prove the scanner can fail
+        run: |
+          printf 'aws_key = "AKIA%s"\n' "$(printf 'Q%.0s' $(seq 16))" > "$RUNNER_TEMP/planted.py"
+          if uv run --no-sync detect-secrets-hook "$RUNNER_TEMP/planted.py"; then
+            echo "planted secret was NOT detected" >&2
+            exit 1
+          fi
+
+      - name: Scan tracked files for secrets
+        run: git ls-files -z | xargs -0 uv run --no-sync detect-secrets-hook
+
   quality:
+    needs: secret-scan
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
