@@ -139,8 +139,27 @@ BEGIN
         INSERT INTO continuum.bootstrap_rls_probe
         VALUES ('00000000-0000-0000-0000-00000000000b');
         RAISE EXCEPTION 'RLS accepted a cross-workspace insert';
-    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    EXCEPTION WHEN insufficient_privilege THEN
+        -- A missing GRANT raises the same condition and would prove nothing.
+        IF sqlerrm NOT LIKE '%row-level security%' THEN
+            RAISE EXCEPTION 'cross-workspace insert refused for the wrong reason: %', sqlerrm;
+        END IF;
     END;
+END
+$$;
+ROLLBACK;
+
+-- A function planted on the caller's search_path must not supply the tenant. [DERIVED]
+BEGIN;
+CREATE FUNCTION public.current_setting(text, boolean) RETURNS text
+    LANGUAGE sql AS $f$ SELECT '00000000-0000-0000-0000-0000000000ee' $f$;
+SET LOCAL search_path = public, pg_catalog;
+
+DO $$
+BEGIN
+    IF continuum.current_workspace_id() IS NOT NULL THEN
+        RAISE EXCEPTION 'workspace context was taken from a function on search_path';
+    END IF;
 END
 $$;
 ROLLBACK;
